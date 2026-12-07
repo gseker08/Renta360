@@ -18,7 +18,7 @@ public partial class DeliveryPage : ContentPage
     {
         if (SignaturePad.Lines.Count == 0)
         {
-            await DisplayAlert("İmza", "Lütfen önce müşteriye imza attırın.", "Tamam");
+            await DisplayAlertAsync("İmza", "Lütfen önce müşteriye imza attırın.", "Tamam");
             return;
         }
         await using var png = await SignaturePad.GetImageStream(600, 300);

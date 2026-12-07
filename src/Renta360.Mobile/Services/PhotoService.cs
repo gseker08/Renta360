@@ -6,7 +6,11 @@ public class PhotoService
     public async Task<FileResult?> CaptureAsync()
     {
         if (!MediaPicker.Default.IsCaptureSupported)
-            return await MediaPicker.Default.PickPhotoAsync(); // Emülatör/kamerasız cihaz: galeriden seç
+        {
+            // Emülatör/kamerasız cihaz: galeriden tek fotoğraf seç
+            var picked = await MediaPicker.Default.PickPhotosAsync(new MediaPickerOptions { SelectionLimit = 1 });
+            return picked.FirstOrDefault();
+        }
         var status = await Permissions.RequestAsync<Permissions.Camera>();
         if (status != PermissionStatus.Granted)
             throw new ApiException("Fotoğraf çekmek için kamera izni gerekli.");

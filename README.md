@@ -13,6 +13,8 @@ Ana vaat: **"Teslimden iadeye her şey kanıtlı"** — fotoğraflı teslim, imz
 | `src/Renta360.Mobile` | .NET MAUI uygulaması (Android / iOS) — ofis ve saha personeli için |
 | `tests/Renta360.Tests` | xUnit birim ve entegrasyon testleri |
 
+Tüm projeler **.NET 10 (LTS)** hedefler.
+
 ## API'yi çalıştırma
 
 ```bash
@@ -43,11 +45,13 @@ PDF için QuestPDF Community lisansı kullanılır (yıllık cirosu 1M USD altı
 
 ## Mobil uygulamayı çalıştırma
 
-1. Visual Studio 2022 (17.8+) ve **.NET MAUI** iş yükünü kurun.
+1. .NET 10 SDK, Visual Studio 2026 (veya 2022 17.14+) ve **.NET MAUI** iş yükünü kurun.
 2. `Renta360.sln`'i açın, önce `Renta360.Api`'yi çalıştırın.
 3. `Renta360.Mobile`'ı başlangıç projesi yapıp Android emülatöründe çalıştırın.
 4. Uygulama varsayılan olarak `http://10.0.2.2:5259` adresine bağlanır (emülatörden bilgisayardaki API).
-   Gerçek cihazda **Ayarlar → Sunucu adresi** alanına bilgisayarın IP'sini veya canlı API adresini yazın.
+   Bağlantı zaman aşımına düşerse (Windows güvenlik duvarı vb.) `adb reverse tcp:5259 tcp:5259` çalıştırıp
+   **Ayarlar → Sunucu adresi** alanını `http://localhost:5259` yapın.
+   Gerçek cihazda bu alana bilgisayarın IP'sini veya canlı API adresini yazın.
 
 > Not: MAUI iş yükü olmayan bir makinede `dotnet build Renta360.sln` mobil projede hata verir;
 > o durumda API ve testleri proje yoluyla derleyin.
