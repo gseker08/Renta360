@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             x:Class="Renta360.Mobile.Views.NewRentalPage"
+             x:DataType="vm:NewRentalViewModel"
+             x:Name="Root"
+             Title="Yeni kiralama">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Adım göstergesi -->
+        <VerticalStackLayout BackgroundColor="{StaticResource Navy}" Padding="20,4,20,14" Spacing="6">
+            <Label Text="{Binding StepTitle}" TextColor="White" FontAttributes="Bold" />
+            <ProgressBar Progress="{Binding Step, Converter={StaticResource StepProgress}}" ProgressColor="{StaticResource Accent}" />
+        </VerticalStackLayout>
+
+        <!-- Adım 1: Müşteri -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" IsVisible="{Binding IsStep1}" Padding="16,12,16,0" RowSpacing="10">
+            <SearchBar Placeholder="Ad, telefon, T.C. veya vergi no" Text="{Binding CustomerSearch}" SearchCommand="{Binding LoadCustomersCommand}" />
+            <Button Grid.Row="1" Text="+ Yeni müşteri ekle" Style="{StaticResource OutlineButton}" Command="{Binding NewCustomerCommand}" />
+            <CollectionView Grid.Row="2" ItemsSource="{Binding Customers}" SelectionMode="None">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="c:CustomerDto">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectCustomerCommand}" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding FullName}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Phone}" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="#FEE2E2" IsVisible="{Binding IsBlacklisted}">
+                                    <Label Text="Kara liste" TextColor="{StaticResource Danger}" FontSize="11" FontAttributes="Bold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <!-- Adım 2: Tarih ve araç -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep2}">
+            <VerticalStackLayout Padding="16,12" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding SelectedCustomer.FullName}" FontAttributes="Bold" />
+                            <Label Text="{Binding SelectedCustomer.Phone}" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="Değiştir" Style="{StaticResource LinkButton}" Command="{Binding BackCommand}" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+                        <Label Text="Alış" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Column="1" Text="Dönüş" Style="{StaticResource FieldLabel}" />
+                        <DatePicker Grid.Row="1" Date="{Binding StartDate}" Format="dd.MM.yyyy" />
+                        <DatePicker Grid.Row="1" Grid.Column="1" Date="{Binding EndDate}" Format="dd.MM.yyyy" />
+                        <TimePicker Grid.Row="2" Time="{Binding StartTime}" Format="HH:mm" />
+                        <TimePicker Grid.Row="2" Grid.Column="1" Time="{Binding EndTime}" Format="HH:mm" />
+                        <Label Grid.Row="3" Text="Alış yeri" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Row="3" Grid.Column="1" Text="Dönüş yeri" Style="{StaticResource FieldLabel}" />
+                        <Entry Grid.Row="4" Text="{Binding PickupLocation}" />
+                        <Entry Grid.Row="4" Grid.Column="1" Text="{Binding ReturnLocation}" />
+                        <Button Grid.Row="5" Grid.ColumnSpan="2" Text="Müsait araçları göster" Margin="0,8,0,0" Command="{Binding LoadVehiclesCommand}" />
+                    </Grid>
+                </Border>
+                <Label Text="Bu tarihlerde müsait araçlar" Style="{StaticResource H2}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Vehicles}" Spacing="8">
+                    <BindableLayout.EmptyView>
+                        <Label Text="Bu tarihlerde müsait araç yok." Style="{StaticResource Muted}" />
+                    </BindableLayout.EmptyView>
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="c:VehicleDto">
+                            <Border Style="{StaticResource Card}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectVehicleCommand}" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label FontAttributes="Bold">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{Binding Brand}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding Model}" />
+                                                    <Span Text=" " />
+                                                    <Span Text="{Binding Year}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                        <Label Style="{StaticResource Muted}">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{Binding Plate}" />
+                                                    <Span Text=" · " />
+                                                    <Span Text="{Binding FuelType, Converter={StaticResource EnumDisplay}}" />
+                                                    <Span Text=" · " />
+                                                    <Span Text="{Binding Transmission, Converter={StaticResource EnumDisplay}}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" HorizontalOptions="End">
+                                        <Label Text="{Binding DailyRate, Converter={StaticResource Money}}" FontAttributes="Bold" HorizontalOptions="End" />
+                                        <Label Text="/ gün" Style="{StaticResource Muted}" HorizontalOptions="End" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Adım 3: Fiyat ve özet -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep3}">
+            <VerticalStackLayout Padding="16,12" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{Binding SelectedCustomer.FullName}" FontAttributes="Bold" />
+                        <Label Text="{Binding SelectedVehicle.DisplayName}" />
+                        <Label Style="{StaticResource Muted}">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding Start, StringFormat='{0:dd MMM HH:mm}'}" />
+                                    <Span Text=" → " />
+                                    <Span Text="{Binding End, StringFormat='{0:dd MMM HH:mm}'}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Günlük ücret (TL)" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding DailyRate}" Keyboard="Numeric" Unfocused="OnPriceUnfocused" />
+                        <Label Text="İndirim (TL)" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding Discount}" Keyboard="Numeric" Unfocused="OnPriceUnfocused" />
+                        <Label Text="Depozito (TL)" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding Deposit}" Keyboard="Numeric" />
+                        <Label Text="Notlar" Style="{StaticResource FieldLabel}" />
+                        <Editor Text="{Binding Notes}" AutoSize="TextChanges" MinimumHeightRequest="60" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Style="{StaticResource Muted}" FontSize="14">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding Quote.Days}" />
+                                        <Span Text=" gün × " />
+                                        <Span Text="{Binding Quote.DailyRate, Converter={StaticResource Money}}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                            <Label Grid.Column="1" Text="{Binding Quote.Subtotal, Converter={StaticResource Money}}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="İndirim" Style="{StaticResource Muted}" FontSize="14" />
+                            <Label Grid.Column="1" Text="{Binding Quote.Discount, Converter={StaticResource Money}}" />
+                        </Grid>
+                        <BoxView Style="{StaticResource Separator}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Toplam" Style="{StaticResource Strong}" />
+                            <Label Grid.Column="1" Text="{Binding Quote.Total, Converter={StaticResource Money}}" Style="{StaticResource Strong}" FontSize="18" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Alt butonlar -->
+        <Grid Grid.Row="2" BackgroundColor="White" Padding="16,12,16,20" ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsStep3}">
+            <Button Text="Rezerve et" Command="{Binding ReserveCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <Button Grid.Column="1" Text="Şimdi teslim et" Style="{StaticResource PrimaryButton}" Command="{Binding ReserveAndDeliverCommand}" IsEnabled="{Binding IsNotBusy}" />
+        </Grid>
+        <Grid Grid.Row="2" BackgroundColor="White" Padding="16,12,16,20" IsVisible="{Binding IsStep2}">
+            <Button Text="Geri" Style="{StaticResource DangerButton}" TextColor="{StaticResource Text}" BorderColor="#D1D5DB" Command="{Binding BackCommand}" HorizontalOptions="Start" />
+        </Grid>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             x:Class="Renta360.Mobile.Views.TodayPage"
+             x:DataType="vm:TodayViewModel"
+             x:Name="Root"
+             Shell.NavBarIsVisible="False">
+    <Grid RowDefinitions="*">
+        <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="0">
+                    <!-- Başlık ve özet kartları -->
+                    <VerticalStackLayout Style="{StaticResource HeaderBox}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="{Binding TodayText}" Style="{StaticResource OnDarkMuted}" FontSize="13" />
+                                <Label Text="{Binding Greeting}" Style="{StaticResource H1}" TextColor="White" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1" Text="Ayarlar" BackgroundColor="{StaticResource NavySoft}" FontSize="13"
+                                    Clicked="OnSettingsClicked" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Border Grid.Column="0" BackgroundColor="{StaticResource NavySoft}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,10">
+                                <VerticalStackLayout>
+                                    <Label Text="Doluluk" Style="{StaticResource OnDarkMuted}" FontSize="11" />
+                                    <Label Text="{Binding Dashboard.OccupancyPercent, StringFormat='%{0}'}" TextColor="White" FontSize="20" FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="{StaticResource NavySoft}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,10">
+                                <VerticalStackLayout>
+                                    <Label Text="Bu ay tahsilat" Style="{StaticResource OnDarkMuted}" FontSize="11" />
+                                    <Label Text="{Binding Dashboard.MonthRevenue, Converter={StaticResource Money}}" TextColor="White" FontSize="18" FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="2" BackgroundColor="{StaticResource NavySoft}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,10">
+                                <VerticalStackLayout>
+                                    <Label Text="Açık bakiye" Style="{StaticResource OnDarkMuted}" FontSize="11" />
+                                    <Label Text="{Binding Dashboard.OutstandingBalance, Converter={StaticResource Money}}" TextColor="#FDBA74" FontSize="18" FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Padding="16" Spacing="14">
+                        <!-- Gecikenler -->
+                        <Border IsVisible="{Binding HasOverdue}" BackgroundColor="{StaticResource WarningBg}" Stroke="#FDBA74" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 14" Padding="14,12">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="İadesi geciken" Style="{StaticResource H2}" TextColor="#9A3412" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Overdue}" Spacing="8">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="c:RentalSummaryDto">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenRentalCommand}" CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
+                                                <VerticalStackLayout Spacing="2">
+                                                    <Label Style="{StaticResource Strong}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{Binding Plate}" />
+                                                                <Span Text=" · " />
+                                                                <Span Text="{Binding VehicleName}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                    <Label Text="{Binding CustomerName}" FontSize="12" TextColor="#7C2D12" />
+                                                    <Label Text="{Binding EndDate, StringFormat='Planlanan dönüş: {0:dd MMM HH:mm}'}" FontSize="12" TextColor="#7C2D12" />
+                                                </VerticalStackLayout>
+                                                <Button Grid.Column="1" Text="Ara" BackgroundColor="{StaticResource Warning}" FontSize="13" VerticalOptions="Center"
+                                                        Command="{Binding Source={x:Reference Root}, Path=BindingContext.CallCommand}" CommandParameter="{Binding .}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Bugün teslim -->
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Bugün teslim edilecek" Style="{StaticResource H2}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Pickups}" Spacing="10">
+                                    <BindableLayout.EmptyView>
+                                        <Label Text="Bugün için bekleyen teslim yok." Style="{StaticResource Muted}" />
+                                    </BindableLayout.EmptyView>
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="c:RentalSummaryDto">
+                                            <Grid ColumnDefinitions="52,*,Auto" ColumnSpacing="10">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenRentalCommand}" CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
+                                                <Label Text="{Binding StartDate, StringFormat='{0:HH:mm}'}" TextColor="{StaticResource Link}" FontAttributes="Bold" VerticalOptions="Center" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                    <Label FontAttributes="Bold">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{Binding Plate}" />
+                                                                <Span Text=" · " />
+                                                                <Span Text="{Binding VehicleName}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                    <Label Style="{StaticResource Muted}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="{Binding CustomerName}" />
+                                                                <Span Text=" · " />
+                                                                <Span Text="{Binding PickupLocation}" />
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                </VerticalStackLayout>
+                                                <Button Grid.Column="2" Text="Teslim et" Style="{StaticResource OutlineButton}" VerticalOptions="Center"
+                                                        Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeliverCommand}" CommandParameter="{Binding .}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Bugün dönüş -->
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Bugün dönecek" Style="{StaticResource H2}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Returns}" Spacing="10">
+                                    <BindableLayout.EmptyView>
+                                        <Label Text="Bugün dönüşü planlanan araç yok." Style="{StaticResource Muted}" />
+                                    </BindableLayout.EmptyView>
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="c:RentalSummaryDto">
+                                            <Grid ColumnDefinitions="52,*,Auto" ColumnSpacing="10">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenRentalCommand}" CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
+                                                <Label Text="{Binding EndDate, StringFormat='{0:HH:mm}'}" TextColor="{StaticResource Link}" FontAttributes="Bold" VerticalOptions="Center" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                    <Label Text="{Binding Plate}" FontAttributes="Bold" />
+                                                    <Label Text="{Binding CustomerName}" Style="{StaticResource Muted}" />
+                                                </VerticalStackLayout>
+                                                <Button Grid.Column="2" Text="İade al" Style="{StaticResource OutlineButton}" VerticalOptions="Center"
+                                                        Command="{Binding Source={x:Reference Root}, Path=BindingContext.ReturnCommand}" CommandParameter="{Binding .}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Belge uyarıları -->
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Sigorta / kasko / muayene uyarıları" Style="{StaticResource H2}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Alerts}" Spacing="8">
+                                    <BindableLayout.EmptyView>
+                                        <Label Text="30 gün içinde biten belge yok." Style="{StaticResource Muted}" />
+                                    </BindableLayout.EmptyView>
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="c:ExpiryAlertDto">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenVehicleCommand}" CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
+                                                <Label FontSize="13">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding Plate}" />
+                                                            <Span Text=" · " />
+                                                            <Span Text="{Binding Kind}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                                <Label Grid.Column="1" Text="{Binding DaysLeft, StringFormat='{0} gün'}" TextColor="{StaticResource Danger}" FontAttributes="Bold" FontSize="13" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                        <BoxView HeightRequest="70" Color="Transparent" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+
+        <Button Text="+ Yeni kiralama" Style="{StaticResource PrimaryButton}" CornerRadius="26" HorizontalOptions="End" VerticalOptions="End"
+                Margin="20" Padding="20,0" Command="{Binding NewRentalCommand}" IsVisible="{Binding CanCreateRental}" />
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" HorizontalOptions="Center" />
+    </Grid>
+</ContentPage>

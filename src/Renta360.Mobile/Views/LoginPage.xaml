@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             BackgroundColor="{StaticResource Navy}">
+    <ScrollView>
+        <VerticalStackLayout Padding="28,80,28,28" Spacing="14">
+            <Label Text="Renta360" FontSize="34" FontAttributes="Bold" TextColor="White" />
+            <Label Text="Kiralama, sözleşme ve teslim takibi" Style="{StaticResource OnDarkMuted}" FontSize="14" Margin="0,0,0,24" />
+
+            <Label Text="E-posta" Style="{StaticResource OnDarkMuted}" />
+            <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="ornek@firma.com" />
+            <Label Text="Şifre" Style="{StaticResource OnDarkMuted}" />
+            <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Şifreniz" ReturnCommand="{Binding LoginCommand}" />
+
+            <Button Text="Giriş yap" Style="{StaticResource PrimaryButton}" Command="{Binding LoginCommand}" Margin="0,12,0,0"
+                    IsEnabled="{Binding IsNotBusy}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <Button Text="Sunucu ayarı" Style="{StaticResource LinkButton}" TextColor="#CBD5E1" Command="{Binding ToggleServerCommand}" HorizontalOptions="Start" />
+            <VerticalStackLayout IsVisible="{Binding ShowServer}" Spacing="6">
+                <Label Text="API adresi (ör. https://api.firmaniz.com)" Style="{StaticResource OnDarkMuted}" />
+                <Entry Text="{Binding ServerUrl}" Keyboard="Url" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

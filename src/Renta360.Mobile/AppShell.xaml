@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:Renta360.Mobile.Views"
+       x:Class="Renta360.Mobile.AppShell"
+       Shell.FlyoutBehavior="Disabled"
+       Shell.BackgroundColor="{StaticResource Navy}"
+       Shell.ForegroundColor="White"
+       Shell.TitleColor="White"
+       Shell.TabBarBackgroundColor="White"
+       Shell.TabBarForegroundColor="{StaticResource Navy}"
+       Shell.TabBarTitleColor="{StaticResource Navy}"
+       Shell.TabBarUnselectedColor="#6B7280">
+
+    <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" Shell.NavBarIsVisible="False" Shell.TabBarIsVisible="False" />
+
+    <TabBar Route="main">
+        <ShellContent Route="today" Title="Bugün" Icon="tab_today.png" ContentTemplate="{DataTemplate views:TodayPage}" />
+        <ShellContent Route="rentals" Title="Kiralamalar" Icon="tab_rentals.png" ContentTemplate="{DataTemplate views:RentalsPage}" />
+        <ShellContent Route="vehicles" Title="Araçlar" Icon="tab_vehicles.png" ContentTemplate="{DataTemplate views:VehiclesPage}" />
+        <ShellContent Route="customers" Title="Müşteriler" Icon="tab_customers.png" ContentTemplate="{DataTemplate views:CustomersPage}" />
+    </TabBar>
+</Shell>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.VehicleEditPage"
+             x:DataType="vm:VehicleEditViewModel"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <Label Text="Plaka *" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Column="1" Text="Model yılı" Style="{StaticResource FieldLabel}" />
+                    <Entry Grid.Row="1" Text="{Binding Form.Plate}" Placeholder="34 ABC 123" TextTransform="Uppercase" />
+                    <Entry Grid.Row="1" Grid.Column="1" Text="{Binding Form.Year}" Keyboard="Numeric" />
+                    <Label Grid.Row="2" Text="Marka *" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Row="2" Grid.Column="1" Text="Model *" Style="{StaticResource FieldLabel}" />
+                    <Entry Grid.Row="3" Text="{Binding Form.Brand}" />
+                    <Entry Grid.Row="3" Grid.Column="1" Text="{Binding Form.Model}" />
+                    <Label Grid.Row="4" Text="Renk" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Row="4" Grid.Column="1" Text="Sınıf" Style="{StaticResource FieldLabel}" />
+                    <Entry Grid.Row="5" Text="{Binding Form.Color}" />
+                    <Picker Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding Form.Category}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    <Label Grid.Row="6" Text="Yakıt" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Row="6" Grid.Column="1" Text="Vites" Style="{StaticResource FieldLabel}" />
+                    <Picker Grid.Row="7" ItemsSource="{Binding FuelTypes}" SelectedItem="{Binding Form.FuelType}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    <Picker Grid.Row="7" Grid.Column="1" ItemsSource="{Binding Transmissions}" SelectedItem="{Binding Form.Transmission}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                    <Label Text="Kilometre" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Column="1" Text="Günlük ücret (TL) *" Style="{StaticResource FieldLabel}" />
+                    <Entry Grid.Row="1" Text="{Binding Form.Mileage}" Keyboard="Numeric" />
+                    <Entry Grid.Row="1" Grid.Column="1" Text="{Binding Form.DailyRate}" Keyboard="Numeric" />
+                    <Label Grid.Row="2" Text="Durum" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Row="2" Grid.Column="1" Text="Şasi no" Style="{StaticResource FieldLabel}" />
+                    <Picker Grid.Row="3" ItemsSource="{Binding Statuses}" SelectedItem="{Binding Form.Status}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    <Entry Grid.Row="3" Grid.Column="1" Text="{Binding Form.ChassisNumber}" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Belge bitiş tarihleri (gg.aa.yyyy)" Style="{StaticResource FieldLabel}" />
+                    <Label Text="Trafik sigortası" Style="{StaticResource Muted}" />
+                    <Entry Text="{Binding Form.InsuranceExpiry, Converter={StaticResource NullableDate}}" Placeholder="31.12.2027" Keyboard="Telephone" />
+                    <Label Text="Kasko" Style="{StaticResource Muted}" />
+                    <Entry Text="{Binding Form.CascoExpiry, Converter={StaticResource NullableDate}}" Placeholder="31.12.2027" Keyboard="Telephone" />
+                    <Label Text="Muayene" Style="{StaticResource Muted}" />
+                    <Entry Text="{Binding Form.InspectionExpiry, Converter={StaticResource NullableDate}}" Placeholder="31.12.2027" Keyboard="Telephone" />
+                    <Label Text="Notlar" Style="{StaticResource FieldLabel}" />
+                    <Editor Text="{Binding Form.Notes}" AutoSize="TextChanges" MinimumHeightRequest="60" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Kaydet" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

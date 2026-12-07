@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             x:Class="Renta360.Mobile.Views.RentalsPage"
+             x:DataType="vm:RentalsViewModel"
+             x:Name="Root"
+             Title="Kiralamalar">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="+ Yeni" Command="{Binding NewRentalCommand}" />
+    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,Auto,*">
+        <SearchBar Placeholder="Sözleşme no, plaka veya müşteri" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" Margin="8,8,8,0" />
+        <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Padding="12,8">
+            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Tabs}" Spacing="6">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RentalTab">
+                        <Button Text="{Binding Title}" FontSize="13" Padding="14,0" MinimumHeightRequest="36" HeightRequest="36" CornerRadius="18"
+                                BorderColor="#D1D5DB" BorderWidth="1"
+                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectTabCommand}" CommandParameter="{Binding .}">
+                            <Button.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedBg}">
+                                    <Binding Path="." />
+                                    <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedTab" />
+                                </MultiBinding>
+                            </Button.BackgroundColor>
+                            <Button.TextColor>
+                                <MultiBinding Converter="{StaticResource SelectedText}">
+                                    <Binding Path="." />
+                                    <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedTab" />
+                                </MultiBinding>
+                            </Button.TextColor>
+                        </Button>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
+        </ScrollView>
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}" SelectionMode="None" Margin="16,0">
+                <CollectionView.EmptyView>
+                    <Label Text="Kayıt bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,40" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="c:RentalSummaryDto">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
+                                <Label Text="{Binding ContractNumber}" Style="{StaticResource Muted}" />
+                                <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}">
+                                    <Label Text="{Binding Status, Converter={StaticResource EnumDisplay}}" FontSize="11" FontAttributes="Bold" />
+                                </Border>
+                                <Label Grid.Row="1" FontAttributes="Bold">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding Plate}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding VehicleName}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Label Grid.Row="1" Grid.Column="1" Text="{Binding TotalAmount, Converter={StaticResource Money}}" FontAttributes="Bold" HorizontalOptions="End" />
+                                <Label Grid.Row="2" Style="{StaticResource Muted}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding CustomerName}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding StartDate, StringFormat='{0:dd MMM}'}" />
+                                            <Span Text=" – " />
+                                            <Span Text="{Binding EndDate, StringFormat='{0:dd MMM}'}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Label Grid.Row="2" Grid.Column="1" Text="Gecikti" TextColor="{StaticResource Danger}" FontSize="12" FontAttributes="Bold"
+                                       IsVisible="{Binding IsOverdue}" HorizontalOptions="End" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" Margin="0,30" />
+    </Grid>
+</ContentPage>

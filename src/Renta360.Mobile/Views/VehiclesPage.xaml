@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             x:Class="Renta360.Mobile.Views.VehiclesPage"
+             x:DataType="vm:VehiclesViewModel"
+             x:Name="Root"
+             Title="Araçlar">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem x:Name="AddItem" Text="+ Araç" Command="{Binding AddCommand}" />
+    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,Auto,*">
+        <SearchBar Placeholder="Plaka, marka veya model" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" Margin="8,8,8,0" />
+        <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Filters}" Spacing="8" Padding="16,8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VehicleFilter">
+                        <Button Text="{Binding Title}" Padding="14,6" CornerRadius="16" FontSize="13" BorderWidth="1" BorderColor="#D1D5DB"
+                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectFilterCommand}" CommandParameter="{Binding .}">
+                            <Button.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedBg}">
+                                    <Binding Path="." />
+                                    <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedFilter" />
+                                </MultiBinding>
+                            </Button.BackgroundColor>
+                            <Button.TextColor>
+                                <MultiBinding Converter="{StaticResource SelectedText}">
+                                    <Binding Path="." />
+                                    <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedFilter" />
+                                </MultiBinding>
+                            </Button.TextColor>
+                        </Button>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
+        </ScrollView>
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}" SelectionMode="None" Margin="16,0">
+                <CollectionView.EmptyView>
+                    <Label Text="Araç bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,40" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="c:VehicleDto">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
+                                <Label Text="{Binding Plate}" FontAttributes="Bold" FontSize="16" />
+                                <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}">
+                                    <Label Text="{Binding Status, Converter={StaticResource EnumDisplay}}" FontSize="11" FontAttributes="Bold" />
+                                </Border>
+                                <Label Grid.Row="1">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding Brand}" />
+                                            <Span Text=" " />
+                                            <Span Text="{Binding Model}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding Year}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Label Grid.Row="1" Grid.Column="1" Text="{Binding DailyRate, Converter={StaticResource Money}}" FontAttributes="Bold" HorizontalOptions="End" />
+                                <Label Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Muted}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding Mileage, StringFormat='{0:N0} km'}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding FuelType, Converter={StaticResource EnumDisplay}}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding Transmission, Converter={StaticResource EnumDisplay}}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" Margin="0,30" />
+    </Grid>
+</ContentPage>

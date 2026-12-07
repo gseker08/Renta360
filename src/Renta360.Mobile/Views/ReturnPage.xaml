@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.ReturnPage"
+             x:DataType="vm:ReturnViewModel"
+             x:Name="Root"
+             Title="Araç iadesi">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout BackgroundColor="{StaticResource Navy}" Padding="20,4,20,14" Spacing="6">
+            <Label Text="{Binding Detail.Vehicle.DisplayName}" TextColor="White" FontAttributes="Bold" />
+            <Label Text="{Binding StepText}" Style="{StaticResource OnDarkMuted}" />
+            <ProgressBar Progress="{Binding Step, Converter={StaticResource StepProgress2}}" ProgressColor="{StaticResource Accent}" />
+        </VerticalStackLayout>
+
+        <!-- 1: Teslim ↔ iade fotoğraf karşılaştırması -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep1}">
+            <VerticalStackLayout Padding="16" Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Her açıyı teslimdeki fotoğrafla aynı yerden çekin, farkı karşılaştırın." Style="{StaticResource Muted}" />
+                    <Label Grid.Column="1" Text="{Binding PhotoProgress}" FontAttributes="Bold" />
+                </Grid>
+                <Border BackgroundColor="{StaticResource WarningBg}" Padding="10" StrokeThickness="0"
+                        IsVisible="{Binding NewDamageCount, Converter={StaticResource Positive}}">
+                    <Label TextColor="{StaticResource Warning}" FontAttributes="Bold">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding NewDamageCount}" />
+                                <Span Text=" yeni hasar işaretlendi" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </Border>
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Slots}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PhotoSlot">
+                            <Border Style="{StaticResource Card}">
+                                <VerticalStackLayout Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                        <Label Grid.Column="1" Text="Yeni hasar" TextColor="{StaticResource Danger}" FontSize="12" FontAttributes="Bold" IsVisible="{Binding HasNewDamage}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" HeightRequest="110">
+                                        <Grid>
+                                            <Image Source="{Binding PickupUrl}" Aspect="AspectFill" />
+                                            <Label Text="Teslim" BackgroundColor="#99000000" TextColor="White" FontSize="11" Padding="4,1" VerticalOptions="Start" HorizontalOptions="Start" />
+                                        </Grid>
+                                        <Grid Grid.Column="1">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.CaptureCommand}" CommandParameter="{Binding .}" />
+                                            </Grid.GestureRecognizers>
+                                            <Border BackgroundColor="#F3F4F6" StrokeThickness="0" IsVisible="{Binding IsMissing}">
+                                                <Label Text="📷 İade fotoğrafı çek" FontSize="12" HorizontalOptions="Center" VerticalOptions="Center" />
+                                            </Border>
+                                            <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" IsVisible="{Binding IsDone}" />
+                                            <Label Text="İade" BackgroundColor="#99000000" TextColor="White" FontSize="11" Padding="4,1" VerticalOptions="Start" HorizontalOptions="Start" IsVisible="{Binding IsDone}" />
+                                            <ActivityIndicator IsRunning="{Binding IsUploading}" IsVisible="{Binding IsUploading}" />
+                                        </Grid>
+                                    </Grid>
+                                    <Label Text="{Binding DamageText}" FontSize="12" TextColor="{StaticResource Warning}" IsVisible="{Binding DamageText, Converter={StaticResource HasText}}" />
+                                    <Button Text="Hasar işaretle" Style="{StaticResource LinkButton}" HorizontalOptions="Start"
+                                            Command="{Binding Source={x:Reference Root}, Path=BindingContext.MarkDamageCommand}" CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 2: Km, yakıt, ek ücretler -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep2}">
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+                        <Label Text="İade tarihi" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Column="1" Text="Saat" Style="{StaticResource FieldLabel}" />
+                        <DatePicker Grid.Row="1" Date="{Binding ReturnDate}" Format="dd.MM.yyyy" />
+                        <TimePicker Grid.Row="1" Grid.Column="1" Time="{Binding ReturnTime}" Format="HH:mm" />
+                        <Label Grid.Row="2" Text="Dönüş km" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="Yakıt" Style="{StaticResource FieldLabel}" />
+                        <Entry Grid.Row="3" Text="{Binding ReturnMileage}" Keyboard="Numeric" />
+                        <Picker Grid.Row="3" Grid.Column="1" ItemsSource="{Binding FuelLevels}" SelectedItem="{Binding ReturnFuel}"
+                                ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                        <Label Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource Muted}" FontSize="12">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="Teslimde: " />
+                                    <Span Text="{Binding Detail.PickupMileage, StringFormat='{0:N0} km'}" />
+                                    <Span Text=" · " />
+                                    <Span Text="{Binding Detail.PickupFuel, Converter={StaticResource EnumDisplay}}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                        <Label Grid.ColumnSpan="2" Text="Ek ücretler (TL)" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Row="1" Text="Yakıt farkı" VerticalOptions="Center" />
+                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding FuelCharge}" Keyboard="Numeric" />
+                        <Label Grid.Row="2" Text="Temizlik" VerticalOptions="Center" />
+                        <Entry Grid.Row="2" Grid.Column="1" Text="{Binding CleaningCharge}" Keyboard="Numeric" />
+                        <Label Grid.Row="3" Text="Hasar" VerticalOptions="Center" />
+                        <Entry Grid.Row="3" Grid.Column="1" Text="{Binding DamageCharge}" Keyboard="Numeric" />
+                        <Label Grid.Row="4" Text="Diğer" VerticalOptions="Center" />
+                        <Entry Grid.Row="4" Grid.Column="1" Text="{Binding OtherCharge}" Keyboard="Numeric" />
+                        <Label Grid.Row="5" Text="Toplam ek ücret" Style="{StaticResource Strong}" />
+                        <Label Grid.Row="5" Grid.Column="1" Text="{Binding ExtraTotal, Converter={StaticResource Money}}" Style="{StaticResource Strong}" HorizontalOptions="End" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="İade notu" Style="{StaticResource FieldLabel}" />
+                        <Editor Text="{Binding ReturnNotes}" AutoSize="TextChanges" MinimumHeightRequest="60" />
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox IsChecked="{Binding KabisReported}" Color="{StaticResource Navy}" />
+                            <Label Text="KABİS'e iade bildirildi" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="2" BackgroundColor="White" Padding="16,12,16,20" ColumnDefinitions="*,2*" ColumnSpacing="10">
+            <Button Text="Geri" Style="{StaticResource OutlineButton}" Command="{Binding BackCommand}" />
+            <Button Grid.Column="1" Text="Devam" Style="{StaticResource PrimaryButton}" Command="{Binding NextCommand}" IsVisible="{Binding IsStep1}" />
+            <Button Grid.Column="1" Text="İadeyi tamamla" Style="{StaticResource PrimaryButton}" Command="{Binding CompleteCommand}" IsVisible="{Binding IsStep2}" IsEnabled="{Binding IsNotBusy}" />
+        </Grid>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

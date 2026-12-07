@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             x:Class="Renta360.Mobile.Views.CustomersPage"
+             x:DataType="vm:CustomersViewModel"
+             x:Name="Root"
+             Title="Müşteriler">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="+ Müşteri" Command="{Binding AddCommand}" />
+    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,*">
+        <SearchBar Placeholder="Ad, telefon, T.C. veya vergi no" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" Margin="8,8,8,4" />
+        <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}" SelectionMode="None" Margin="16,0">
+                <CollectionView.EmptyView>
+                    <Label Text="Müşteri bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,40" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="c:CustomerDto">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding FullName}" FontAttributes="Bold" />
+                                    <Label Style="{StaticResource Muted}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding Phone}" />
+                                                <Span Text=" · " />
+                                                <Span Text="{Binding Type, Converter={StaticResource EnumDisplay}}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                </VerticalStackLayout>
+                                <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="#FEE2E2" IsVisible="{Binding IsBlacklisted}" VerticalOptions="Center">
+                                    <Label Text="Kara liste" TextColor="{StaticResource Danger}" FontSize="11" FontAttributes="Bold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" Margin="0,30" />
+    </Grid>
+</ContentPage>

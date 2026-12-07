@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Ayarlar">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Oturum" Style="{StaticResource FieldLabel}" />
+                    <Label Text="{Binding UserName}" FontAttributes="Bold" />
+                    <Label Text="{Binding UserEmail}" Style="{StaticResource Muted}" />
+                    <Label Text="{Binding UserRole}" Style="{StaticResource Muted}" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Sunucu adresi" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding ServerUrl}" Keyboard="Url" Placeholder="https://api.firmaniz.com" />
+                    <Label Text="Android emülatörde yerel API için: http://10.0.2.2:5259" Style="{StaticResource Muted}" FontSize="12" />
+                    <Button Text="Kaydet" Style="{StaticResource OutlineButton}" Command="{Binding SaveServerCommand}" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Çıkış yap" Style="{StaticResource DangerButton}" Command="{Binding LogoutCommand}" />
+            <Label Text="{Binding Version}" Style="{StaticResource Muted}" HorizontalOptions="Center" FontSize="12" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

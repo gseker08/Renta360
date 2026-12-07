@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             x:Class="Renta360.Mobile.Views.DeliveryPage"
+             x:DataType="vm:DeliveryViewModel"
+             x:Name="Root"
+             Title="Araç teslimi">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout BackgroundColor="{StaticResource Navy}" Padding="20,4,20,14" Spacing="6">
+            <Label Text="{Binding Detail.Vehicle.DisplayName}" TextColor="White" FontAttributes="Bold" />
+            <Label Text="{Binding StepText}" Style="{StaticResource OnDarkMuted}" />
+            <ProgressBar Progress="{Binding Step, Converter={StaticResource StepProgress4}}" ProgressColor="{StaticResource Accent}" />
+        </VerticalStackLayout>
+
+        <!-- 1: Kimlik / ehliyet -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep1}">
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{Binding Detail.Customer.FullName}" Style="{StaticResource H2}" />
+                        <Label Text="{Binding Detail.Customer.Phone}" Style="{StaticResource Muted}" />
+                        <Label Text="{Binding LicenseText}" Margin="0,6,0,0" />
+                        <Border BackgroundColor="{StaticResource WarningBg}" Padding="10" StrokeThickness="0" IsVisible="{Binding LicenseWarning}">
+                            <Label Text="Ehliyet 2 yıldan yeni. Sigorta koşullarını kontrol edin." TextColor="{StaticResource Warning}" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox IsChecked="{Binding IdentityChecked}" Color="{StaticResource Navy}" />
+                            <Label Text="Kimliğin aslını gördüm" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox IsChecked="{Binding LicenseChecked}" Color="{StaticResource Navy}" />
+                            <Label Text="Ehliyetin aslını gördüm" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 2: Fotoğraflar -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep2}">
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Aracın etrafında dolaşarak her açıyı çekin." Style="{StaticResource Muted}" />
+                    <Label Grid.Column="1" Text="{Binding PhotoProgress}" FontAttributes="Bold" />
+                </Grid>
+                <FlexLayout BindableLayout.ItemsSource="{Binding Slots}" Wrap="Wrap" JustifyContent="SpaceBetween">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PhotoSlot">
+                            <Border Style="{StaticResource Card}" Padding="6" WidthRequest="108" Margin="0,0,0,8">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.CaptureCommand}" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Grid RowDefinitions="80,Auto">
+                                    <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" IsVisible="{Binding IsDone}" />
+                                    <Border IsVisible="{Binding IsMissing}" BackgroundColor="#F3F4F6" StrokeThickness="0">
+                                        <Label Text="📷" FontSize="26" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                    <ActivityIndicator IsRunning="{Binding IsUploading}" IsVisible="{Binding IsUploading}" />
+                                    <Label Grid.Row="1" Text="{Binding Name}" FontSize="12" HorizontalTextAlignment="Center" Margin="0,4,0,0" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Araçta önceden bulunan hasarlar" Style="{StaticResource FieldLabel}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ExistingDamages}" Spacing="4">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Kayıtlı hasar yok." Style="{StaticResource Muted}" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="c:DamageDto">
+                                    <Label FontSize="13">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="• " />
+                                                <Span Text="{Binding Angle, Converter={StaticResource EnumDisplay}}" FontAttributes="Bold" />
+                                                <Span Text=": " />
+                                                <Span Text="{Binding Description}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button Text="+ Mevcut hasar ekle" Style="{StaticResource OutlineButton}" Command="{Binding AddDamageCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 3: Km ve yakıt -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep3}">
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Çıkış kilometresi" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding PickupMileage}" Keyboard="Numeric" />
+                        <Label Text="Yakıt seviyesi" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+                        <Picker ItemsSource="{Binding FuelLevels}" SelectedItem="{Binding PickupFuel}"
+                                ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 4: İmza -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep4}">
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Müşteri imzası" Style="{StaticResource FieldLabel}" />
+                        <Label Text="Müşteri, aracı fotoğraflardaki durumuyla teslim aldığını imzasıyla onaylar." Style="{StaticResource Muted}" />
+                        <toolkit:DrawingView x:Name="SignaturePad" HeightRequest="200" LineColor="Black" LineWidth="3"
+                                             IsMultiLineModeEnabled="True" BackgroundColor="#F9FAFB" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Text="Temizle" Style="{StaticResource OutlineButton}" Clicked="OnClearSignature" />
+                            <Button Grid.Column="1" Text="İmzayı kaydet" Clicked="OnSaveSignature" />
+                        </Grid>
+                        <Label Text="✓ İmza kaydedildi" TextColor="{StaticResource Success}" FontAttributes="Bold" IsVisible="{Binding HasSignature}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <HorizontalStackLayout Spacing="8">
+                        <CheckBox IsChecked="{Binding KabisReported}" Color="{StaticResource Navy}" />
+                        <Label Text="KABİS'e bildirildi" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="2" BackgroundColor="White" Padding="16,12,16,20" ColumnDefinitions="*,2*" ColumnSpacing="10">
+            <Button Text="Geri" Style="{StaticResource OutlineButton}" Command="{Binding BackCommand}" />
+            <Button Grid.Column="1" Text="Devam" Style="{StaticResource PrimaryButton}" Command="{Binding NextCommand}" IsVisible="{Binding IsStep4, Converter={StaticResource Not}}" />
+            <Button Grid.Column="1" Text="Teslimi tamamla" Style="{StaticResource PrimaryButton}" Command="{Binding CompleteCommand}" IsVisible="{Binding IsStep4}" IsEnabled="{Binding IsNotBusy}" />
+        </Grid>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

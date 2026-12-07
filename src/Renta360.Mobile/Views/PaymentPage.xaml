@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.PaymentPage"
+             x:DataType="vm:PaymentViewModel"
+             Title="Ödeme ekle">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="{Binding Detail.Summary.ContractNumber}" Style="{StaticResource Muted}" />
+                    <Label Text="{Binding Detail.Customer.FullName}" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                        <Label Text="Kalan bakiye" />
+                        <Label Grid.Column="1" Text="{Binding Detail.Summary.Balance, Converter={StaticResource Money}}" TextColor="{StaticResource Danger}" FontAttributes="Bold" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Tutulan depozito" Style="{StaticResource Muted}" />
+                        <Label Grid.Column="1" Text="{Binding Detail.DepositHeld, Converter={StaticResource Money}}" Style="{StaticResource Muted}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Hareket türü" Style="{StaticResource FieldLabel}" />
+                    <Picker ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    <Label Text="Tutar (TL)" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Amount}" Keyboard="Numeric" />
+                    <Label Text="Ödeme yöntemi" Style="{StaticResource FieldLabel}" />
+                    <Picker ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    <Label Text="Açıklama" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Description}" Placeholder="İsteğe bağlı" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Kaydet" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <Button Text="Vazgeç" Style="{StaticResource OutlineButton}" Command="{Binding CloseCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

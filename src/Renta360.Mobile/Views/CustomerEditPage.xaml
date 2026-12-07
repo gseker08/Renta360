@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.CustomerEditPage"
+             x:DataType="vm:CustomerEditViewModel"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Müşteri tipi" Style="{StaticResource FieldLabel}" />
+                    <Picker ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" ItemDisplayBinding="{Binding ., Converter={StaticResource EnumDisplay}}" />
+                    <VerticalStackLayout IsVisible="{Binding IsCorporate}" Spacing="2">
+                        <Label Text="Firma ünvanı *" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding Form.CompanyName}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto">
+                            <Label Text="Vergi no *" Style="{StaticResource FieldLabel}" />
+                            <Label Grid.Column="1" Text="Vergi dairesi" Style="{StaticResource FieldLabel}" />
+                            <Entry Grid.Row="1" Text="{Binding Form.TaxNumber}" Keyboard="Numeric" MaxLength="10" />
+                            <Entry Grid.Row="1" Grid.Column="1" Text="{Binding Form.TaxOffice}" />
+                        </Grid>
+                        <Label Text="Yetkili kişi" Style="{StaticResource FieldLabel}" Margin="0,6,0,0" />
+                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto">
+                        <Label Text="Ad *" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Column="1" Text="Soyad *" Style="{StaticResource FieldLabel}" />
+                        <Entry Grid.Row="1" Text="{Binding Form.FirstName}" />
+                        <Entry Grid.Row="1" Grid.Column="1" Text="{Binding Form.LastName}" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsIndividual}" Spacing="2">
+                        <Label Text="T.C. kimlik no *" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding Form.IdentityNumber}" Keyboard="Numeric" MaxLength="11" />
+                    </VerticalStackLayout>
+                    <Label Text="Telefon *" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Form.Phone}" Keyboard="Telephone" Placeholder="05xx xxx xx xx" />
+                    <Label Text="E-posta" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Form.Email}" Keyboard="Email" />
+                    <Label Text="Adres" Style="{StaticResource FieldLabel}" />
+                    <Editor Text="{Binding Form.Address}" AutoSize="TextChanges" MinimumHeightRequest="50" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto,Auto,Auto">
+                    <Label Text="Ehliyet no" Style="{StaticResource FieldLabel}" />
+                    <Label Grid.Column="1" Text="Ehliyet tarihi" Style="{StaticResource FieldLabel}" />
+                    <Entry Grid.Row="1" Text="{Binding Form.DriverLicenseNumber}" />
+                    <Entry Grid.Row="1" Grid.Column="1" Text="{Binding Form.DriverLicenseDate, Converter={StaticResource NullableDate}}" Placeholder="gg.aa.yyyy" Keyboard="Telephone" />
+                    <Label Grid.Row="2" Text="Doğum tarihi" Style="{StaticResource FieldLabel}" />
+                    <Entry Grid.Row="3" Text="{Binding Form.BirthDate, Converter={StaticResource NullableDate}}" Placeholder="gg.aa.yyyy" Keyboard="Telephone" />
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <HorizontalStackLayout Spacing="8">
+                        <CheckBox IsChecked="{Binding Form.IsBlacklisted}" Color="{StaticResource Danger}" />
+                        <Label Text="Kara listeye al" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Label Text="Notlar" Style="{StaticResource FieldLabel}" />
+                    <Editor Text="{Binding Form.Notes}" AutoSize="TextChanges" MinimumHeightRequest="50" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Kaydet" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
