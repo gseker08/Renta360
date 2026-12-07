@@ -71,3 +71,37 @@ public enum FuelLevel
     [Display(Name = "3/4")] ThreeQuarters = 3,
     [Display(Name = "Dolu")] Full = 4
 }
+
+public enum UserRole
+{
+    [Display(Name = "Yönetici")] Admin = 1,
+    [Display(Name = "Ofis Personeli")] Office = 2,
+    [Display(Name = "Teslim Personeli")] Field = 3
+}
+
+public enum InspectionStage
+{
+    [Display(Name = "Teslim")] Pickup = 1,
+    [Display(Name = "İade")] Return = 2
+}
+
+/// <summary>Teslim ve iadede zorunlu fotoğraf açıları.</summary>
+public enum PhotoAngle
+{
+    [Display(Name = "Ön")] Front = 1,
+    [Display(Name = "Sağ ön köşe")] FrontRight = 2,
+    [Display(Name = "Sağ yan")] Right = 3,
+    [Display(Name = "Sağ arka köşe")] RearRight = 4,
+    [Display(Name = "Arka")] Rear = 5,
+    [Display(Name = "Sol arka köşe")] RearLeft = 6,
+    [Display(Name = "Sol yan")] Left = 7,
+    [Display(Name = "Sol ön köşe")] FrontLeft = 8,
+    [Display(Name = "Km ve yakıt göstergesi")] Dashboard = 9
+}
+
+public enum DamageSeverity
+{
+    [Display(Name = "Hafif (çizik)")] Minor = 1,
+    [Display(Name = "Orta (göçük)")] Moderate = 2,
+    [Display(Name = "Ağır")] Severe = 3
+}

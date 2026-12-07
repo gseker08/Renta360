@@ -73,5 +73,7 @@ public class Vehicle
 
     public List<MaintenanceRecord> MaintenanceRecords { get; set; } = new();
 
+    public List<DamageRecord> Damages { get; set; } = new();
+
     public string DisplayName => $"{Plate} - {Brand} {Model}";
 }

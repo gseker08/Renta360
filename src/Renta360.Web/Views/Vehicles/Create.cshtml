@@ -1,7 +1,0 @@
-@model Vehicle
-@{ ViewData["Title"] = "Yeni Araç"; }
-<div class="page-header"><h1>Yeni Araç</h1></div>
-<form asp-action="Create" method="post" class="card card-body">
-    <partial name="_Form" model="Model" />
-    <div class="mt-3"><button class="btn btn-primary">Kaydet</button> <a asp-action="Index" class="btn btn-link">Vazgeç</a></div>
-</form>

@@ -13,6 +13,9 @@ public class AppDbContext : DbContext
     public DbSet<Rental> Rentals => Set<Rental>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<RentalPhoto> RentalPhotos => Set<RentalPhoto>();
+    public DbSet<DamageRecord> Damages => Set<DamageRecord>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -57,6 +60,20 @@ public class AppDbContext : DbContext
         {
             e.Property(x => x.Cost).HasPrecision(18, 2);
             e.HasOne(x => x.Vehicle).WithMany(v => v.MaintenanceRecords).HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AppUser>(e => e.HasIndex(x => x.Email).IsUnique());
+
+        b.Entity<RentalPhoto>(e =>
+        {
+            e.HasIndex(x => new { x.RentalId, x.Stage, x.Angle });
+            e.HasOne(x => x.Rental).WithMany(r => r.Photos).HasForeignKey(x => x.RentalId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<DamageRecord>(e =>
+        {
+            e.HasOne(x => x.Vehicle).WithMany(v => v.Damages).HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Rental).WithMany(r => r.Damages).HasForeignKey(x => x.RentalId).OnDelete(DeleteBehavior.SetNull);
         });
 
         // SQLite decimal üzerinde sıralama/toplama yapamadığı için decimal'leri double olarak saklıyoruz.

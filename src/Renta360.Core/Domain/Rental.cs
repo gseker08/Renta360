@@ -80,9 +80,21 @@ public class Rental
     [Display(Name = "Hasar / Dönüş Notu")]
     public string? ReturnNotes { get; set; }
 
+    /// <summary>Müşterinin teslimde ekranda attığı imzanın dosya yolu.</summary>
+    public string? SignaturePath { get; set; }
+    public DateTime? SignedAt { get; set; }
+
+    [Display(Name = "KABİS Teslim Bildirimi")]
+    public bool KabisPickupReported { get; set; }
+
+    [Display(Name = "KABİS İade Bildirimi")]
+    public bool KabisReturnReported { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public List<Payment> Payments { get; set; } = new();
+    public List<RentalPhoto> Photos { get; set; } = new();
+    public List<DamageRecord> Damages { get; set; } = new();
 
     /// <summary>Kira ödemesi ve ek ücret olarak tahsil edilen tutar (depozito hariç).</summary>
     [Display(Name = "Tahsil Edilen (₺)")]

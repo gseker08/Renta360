@@ -16,7 +16,7 @@ public class DashboardService
         _time = time;
     }
 
-    public async Task<DashboardViewModel> BuildAsync(int alertDays = 30)
+    public async Task<DashboardSnapshot> BuildAsync(int alertDays = 30)
     {
         var now = _time.GetLocalNow().DateTime;
         var today = now.Date;
@@ -24,7 +24,7 @@ public class DashboardService
         var monthStart = new DateTime(today.Year, today.Month, 1);
         var alertLimit = today.AddDays(alertDays);
 
-        var vm = new DashboardViewModel
+        var vm = new DashboardSnapshot
         {
             TotalVehicles = await _db.Vehicles.CountAsync(),
             AvailableVehicles = await _db.Vehicles.CountAsync(v => v.Status == VehicleStatus.Available),

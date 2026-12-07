@@ -3,7 +3,7 @@ using Renta360.Contracts;
 
 namespace Renta360.Core.Services;
 
-public class DashboardViewModel
+public class DashboardSnapshot
 {
     public int TotalVehicles { get; set; }
     public int AvailableVehicles { get; set; }

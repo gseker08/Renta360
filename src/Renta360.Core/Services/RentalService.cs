@@ -14,11 +14,14 @@ public class RentalService
     private readonly AppDbContext _db;
     private readonly TimeProvider _time;
 
-    public RentalService(AppDbContext db, TimeProvider time)
+    public RentalService(AppDbContext db, TimeProvider time, RentalOptions? options = null)
     {
         _db = db;
         _time = time;
+        _options = options ?? new RentalOptions();
     }
+
+    private readonly RentalOptions _options;
 
     private DateTime Now => _time.GetLocalNow().DateTime;
 
@@ -65,8 +68,11 @@ public class RentalService
         return $"{prefix}{next:D4}";
     }
 
-    /// <summary>Yeni kiralama oluşturur. deliverNow=true ise araç hemen teslim edilir (Aktif).</summary>
-    public async Task<OperationResult> CreateAsync(Rental rental, bool deliverNow)
+    /// <summary>
+    /// Yeni kiralama (rezervasyon) oluşturur. Araç müşteriye <see cref="DeliverAsync"/> ile,
+    /// fotoğraf ve imza alındıktan sonra teslim edilir.
+    /// </summary>
+    public async Task<OperationResult> CreateAsync(Rental rental)
     {
         var result = new OperationResult();
         if (rental.EndDate <= rental.StartDate)
@@ -82,8 +88,6 @@ public class RentalService
             result.Errors.Add("Bu müşteri kara listede, kiralama yapılamaz.");
         if (vehicle!.Status is VehicleStatus.Maintenance or VehicleStatus.OutOfService)
             result.Errors.Add($"Araç şu an kiralanamaz durumda ({vehicle.Status.GetDisplayName()}).");
-        if (deliverNow && vehicle.Status == VehicleStatus.Rented)
-            result.Errors.Add("Araç şu an başka bir müşteride.");
         if (result.Succeeded && !await IsVehicleAvailableAsync(rental.VehicleId, rental.StartDate, rental.EndDate))
             result.Errors.Add("Araç seçilen tarihlerde başka bir kiralama veya rezervasyonla çakışıyor.");
         if (!result.Succeeded) return result;
@@ -94,17 +98,7 @@ public class RentalService
         rental.ContractNumber = await GenerateContractNumberAsync();
         rental.CreatedAt = Now;
 
-        if (deliverNow)
-        {
-            rental.Status = RentalStatus.Active;
-            rental.PickupMileage ??= vehicle.Mileage;
-            rental.PickupFuel ??= FuelLevel.Full;
-            vehicle.Status = VehicleStatus.Rented;
-        }
-        else
-        {
-            rental.Status = RentalStatus.Reserved;
-        }
+        rental.Status = RentalStatus.Reserved;
 
         _db.Rentals.Add(rental);
         await _db.SaveChangesAsync();
@@ -123,6 +117,14 @@ public class RentalService
             return OperationResult.Fail($"Araç teslime uygun değil ({vehicle.Status.GetDisplayName()}).");
         if (pickupMileage < vehicle.Mileage)
             return OperationResult.Fail($"Çıkış km, aracın mevcut km'sinden ({vehicle.Mileage:N0}) küçük olamaz.");
+        if (_options.RequireInspection)
+        {
+            var missing = await MissingAnglesAsync(rentalId, InspectionStage.Pickup);
+            if (missing.Count > 0)
+                return OperationResult.Fail($"Eksik teslim fotoğrafları: {string.Join(", ", missing.Select(a => a.GetDisplayName()))}.");
+            if (rental.SignaturePath is null)
+                return OperationResult.Fail("Müşteri imzası alınmadan teslim yapılamaz.");
+        }
 
         rental.Status = RentalStatus.Active;
         rental.PickupMileage = pickupMileage;
@@ -146,6 +148,12 @@ public class RentalService
         if (returnDate <= rental.StartDate) return OperationResult.Fail("İade tarihi alış tarihinden sonra olmalıdır.");
         if (returnMileage < (rental.PickupMileage ?? 0)) return OperationResult.Fail("Dönüş km, çıkış km'sinden küçük olamaz.");
         if (extraCharges < 0) return OperationResult.Fail("Ek ücret negatif olamaz.");
+        if (_options.RequireInspection)
+        {
+            var missing = await MissingAnglesAsync(rentalId, InspectionStage.Return);
+            if (missing.Count > 0)
+                return OperationResult.Fail($"Eksik iade fotoğrafları: {string.Join(", ", missing.Select(a => a.GetDisplayName()))}.");
+        }
 
         rental.ActualReturnDate = returnDate;
         rental.ReturnMileage = returnMileage;
@@ -161,6 +169,13 @@ public class RentalService
         vehicle.Status = VehicleStatus.Available;
         await _db.SaveChangesAsync();
         return OperationResult.Ok();
+    }
+
+    private async Task<List<PhotoAngle>> MissingAnglesAsync(int rentalId, InspectionStage stage)
+    {
+        var taken = await _db.RentalPhotos.Where(p => p.RentalId == rentalId && p.Stage == stage)
+            .Select(p => p.Angle).ToListAsync();
+        return InspectionService.RequiredAngles.Except(taken).ToList();
     }
 
     public async Task<OperationResult> CancelAsync(int rentalId)
@@ -183,4 +198,10 @@ public class RentalService
         await _db.SaveChangesAsync();
         return OperationResult.Ok();
     }
+}
+
+public class RentalOptions
+{
+    /// <summary>Teslim ve iadede 9 açı fotoğrafı ve teslimde imza zorunlu olsun mu?</summary>
+    public bool RequireInspection { get; set; } = true;
 }
