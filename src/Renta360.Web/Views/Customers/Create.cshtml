@@ -1,0 +1,8 @@
+@model Customer
+@{ ViewData["Title"] = "Yeni Müşteri"; }
+<div class="page-header"><h1>Yeni Müşteri</h1></div>
+<form asp-action="Create" method="post" class="card card-body">
+    <input type="hidden" name="returnTo" value="@Context.Request.Query["returnTo"]" />
+    <partial name="_Form" model="Model" />
+    <div class="mt-3"><button class="btn btn-primary">Kaydet</button> <a asp-action="Index" class="btn btn-link">Vazgeç</a></div>
+</form>

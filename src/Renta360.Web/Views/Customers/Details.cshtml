@@ -1,0 +1,74 @@
+@model Customer
+@{
+    ViewData["Title"] = Model.FullName;
+    var billable = Model.Rentals.Where(r => r.Status is RentalStatus.Active or RentalStatus.Completed).ToList();
+    var totalSpent = billable.Sum(r => r.PaidAmount);
+    var balance = billable.Sum(r => r.Balance);
+}
+
+<div class="page-header">
+    <h1>@Model.FullName
+        @if (Model.IsBlacklisted) { <span class="badge bg-danger fs-6 align-middle">Kara liste</span> }</h1>
+    <div class="d-flex gap-2">
+        @if (!Model.IsBlacklisted)
+        {
+            <a class="btn btn-warning" asp-controller="Rentals" asp-action="Create" asp-route-customerId="@Model.Id">Kiralama Yap</a>
+        }
+        <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id">Düzenle</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Müşteri silinsin mi?"><button class="btn btn-outline-danger">Sil</button></form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card card-body">
+            <dl class="info mb-0">
+                <dt>Müşteri Tipi</dt><dd>@Model.Type.GetDisplayName()</dd>
+                @if (Model.Type == CustomerType.Corporate)
+                {
+                    <dt>Vergi No / Dairesi</dt><dd>@Model.TaxNumber / @(Model.TaxOffice ?? "-")</dd>
+                    <dt>Yetkili</dt><dd>@Model.FirstName @Model.LastName</dd>
+                }
+                else
+                {
+                    <dt>T.C. Kimlik No</dt><dd>@Model.IdentityNumber</dd>
+                    <dt>Doğum Tarihi</dt><dd>@UiHelpers.Date(Model.BirthDate)</dd>
+                }
+                <dt>Telefon</dt><dd><a href="tel:@Model.Phone">@Model.Phone</a></dd>
+                <dt>E-posta</dt><dd>@(Model.Email ?? "-")</dd>
+                <dt>Adres</dt><dd>@(Model.Address ?? "-")</dd>
+                <dt>Ehliyet</dt><dd>@(Model.DriverLicenseNumber ?? "-") @if (Model.DriverLicenseDate.HasValue) { <small class="text-muted">(@UiHelpers.Date(Model.DriverLicenseDate))</small> }</dd>
+                @if (!string.IsNullOrWhiteSpace(Model.Notes)) { <dt>Notlar</dt><dd>@Model.Notes</dd> }
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="row g-3 mb-3">
+            <div class="col-4"><div class="card stat-card p-3"><div class="stat-label">Kiralama</div><div class="stat-value">@Model.Rentals.Count</div></div></div>
+            <div class="col-4"><div class="card stat-card p-3"><div class="stat-label">Toplam Ödeme</div><div class="stat-value fs-4">@UiHelpers.Money(totalSpent)</div></div></div>
+            <div class="col-4"><div class="card stat-card p-3"><div class="stat-label">Açık Bakiye</div><div class="stat-value fs-4 @(balance > 0 ? "text-danger" : "")">@UiHelpers.Money(balance)</div></div></div>
+        </div>
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Kiralama Geçmişi</div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Sözleşme</th><th>Araç</th><th>Tarihler</th><th class="text-end">Tutar</th><th class="text-end">Bakiye</th><th>Durum</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rentals)
+                    {
+                        <tr>
+                            <td><a asp-controller="Rentals" asp-action="Details" asp-route-id="@r.Id">@r.ContractNumber</a></td>
+                            <td>@r.Vehicle!.Plate</td>
+                            <td>@UiHelpers.Date(r.StartDate) - @UiHelpers.Date(r.ActualReturnDate ?? r.EndDate)</td>
+                            <td class="text-end">@UiHelpers.Money(r.TotalAmount)</td>
+                            <td class="text-end @(r.Balance > 0 ? "text-danger" : "")">@UiHelpers.Money(r.Balance)</td>
+                            <td><span class="badge @UiHelpers.BadgeClass(r.Status)">@r.Status.GetDisplayName()</span></td>
+                        </tr>
+                    }
+                    @if (!Model.Rentals.Any()) { <tr><td colspan="6" class="text-muted">Henüz kiralama yok.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

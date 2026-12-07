@@ -1,0 +1,16 @@
+html { font-size: 15px; }
+body { background: #f4f6f9; }
+.card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.stat-card .stat-value { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+.stat-card .stat-label { color: #6c757d; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+.page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.page-header h1 { font-size: 1.6rem; margin: 0; }
+dl.info dt { color: #6c757d; font-weight: 500; font-size: .85rem; }
+dl.info dd { margin-bottom: .6rem; }
+.vehicle-option { cursor: pointer; }
+.vehicle-option input:checked + .card { outline: 2px solid #0d6efd; }
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}

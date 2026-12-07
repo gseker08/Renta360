@@ -1,0 +1,84 @@
+@model Vehicle
+@{ ViewData["Title"] = Model.Plate; }
+
+<div class="page-header">
+    <h1>@Model.Plate <small class="text-muted fs-5">@Model.Brand @Model.Model (@Model.Year)</small>
+        <span class="badge @UiHelpers.BadgeClass(Model.Status) fs-6 align-middle">@Model.Status.GetDisplayName()</span></h1>
+    <div class="d-flex gap-2">
+        @if (Model.Status is VehicleStatus.Available)
+        {
+            <a class="btn btn-warning" asp-controller="Rentals" asp-action="Create" asp-route-vehicleId="@Model.Id">Kirala</a>
+        }
+        <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id">Düzenle</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Araç silinsin mi?">
+            <button class="btn btn-outline-danger">Sil</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card card-body">
+            <dl class="info mb-0">
+                <dt>Kategori</dt><dd>@Model.Category.GetDisplayName()</dd>
+                <dt>Yakıt / Vites</dt><dd>@Model.FuelType.GetDisplayName() / @Model.Transmission.GetDisplayName()</dd>
+                <dt>Renk</dt><dd>@(Model.Color ?? "-")</dd>
+                <dt>Kilometre</dt><dd>@Model.Mileage.ToString("N0") km</dd>
+                <dt>Günlük Ücret</dt><dd>@UiHelpers.Money(Model.DailyRate)</dd>
+                <dt>Şasi No</dt><dd>@(Model.ChassisNumber ?? "-")</dd>
+                <dt>Trafik Sigortası Bitiş</dt><dd>@UiHelpers.Date(Model.InsuranceExpiry)</dd>
+                <dt>Kasko Bitiş</dt><dd>@UiHelpers.Date(Model.CascoExpiry)</dd>
+                <dt>Muayene Bitiş</dt><dd>@UiHelpers.Date(Model.InspectionExpiry)</dd>
+                @if (!string.IsNullOrWhiteSpace(Model.Notes)) { <dt>Notlar</dt><dd>@Model.Notes</dd> }
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white fw-semibold">Kiralama Geçmişi (@Model.Rentals.Count)</div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Sözleşme</th><th>Müşteri</th><th>Tarihler</th><th class="text-end">Tutar</th><th>Durum</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rentals)
+                    {
+                        <tr>
+                            <td><a asp-controller="Rentals" asp-action="Details" asp-route-id="@r.Id">@r.ContractNumber</a></td>
+                            <td>@r.Customer!.FullName</td>
+                            <td>@UiHelpers.Date(r.StartDate) - @UiHelpers.Date(r.ActualReturnDate ?? r.EndDate)</td>
+                            <td class="text-end">@UiHelpers.Money(r.TotalAmount)</td>
+                            <td><span class="badge @UiHelpers.BadgeClass(r.Status)">@r.Status.GetDisplayName()</span></td>
+                        </tr>
+                    }
+                    @if (!Model.Rentals.Any()) { <tr><td colspan="5" class="text-muted">Henüz kiralama yok.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Bakım / Servis Kayıtları</div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead><tr><th>Tarih</th><th>İşlem</th><th class="text-end">Km</th><th class="text-end">Maliyet</th></tr></thead>
+                    <tbody>
+                    @foreach (var m in Model.MaintenanceRecords)
+                    {
+                        <tr><td>@UiHelpers.Date(m.Date)</td><td>@m.Description</td><td class="text-end">@m.Mileage?.ToString("N0")</td><td class="text-end">@UiHelpers.Money(m.Cost)</td></tr>
+                    }
+                    @if (!Model.MaintenanceRecords.Any()) { <tr><td colspan="4" class="text-muted">Kayıt yok.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            <form asp-action="AddMaintenance" asp-route-id="@Model.Id" method="post" class="card-body border-top">
+                <div class="row g-2">
+                    <div class="col-md-3"><input type="date" name="Date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" /></div>
+                    <div class="col-md-4"><input name="Description" class="form-control" placeholder="Yapılan işlem" required /></div>
+                    <div class="col-md-2"><input name="Mileage" type="number" class="form-control" placeholder="Km" /></div>
+                    <div class="col-md-2"><input name="Cost" class="form-control" inputmode="decimal" placeholder="Maliyet" /></div>
+                    <div class="col-md-1 d-grid"><button class="btn btn-outline-primary">Ekle</button></div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
