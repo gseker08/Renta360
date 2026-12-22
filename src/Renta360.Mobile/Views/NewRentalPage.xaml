@@ -14,7 +14,7 @@
             <!-- Seçilen araç sahnesi -->
             <VerticalStackLayout IsVisible="{Binding IsStep2}" SafeAreaEdges="None">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                    <VerticalStackLayout>
+                    <VerticalStackLayout Margin="0,0,0,10">
                         <Label Text="{Binding VehicleName}" Style="{StaticResource H1}" FontSize="22" LineBreakMode="TailTruncation" />
                         <Label Text="{Binding VehicleSpec}" Style="{StaticResource OnBlue}" />
                     </VerticalStackLayout>

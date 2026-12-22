@@ -13,6 +13,9 @@ public class CarView : GraphicsView
     public static readonly BindableProperty ColorNameProperty = BindableProperty.Create(
         nameof(ColorName), typeof(string), typeof(CarView), null, propertyChanged: Changed);
 
+    public static readonly BindableProperty OnWhiteProperty = BindableProperty.Create(
+        nameof(OnWhite), typeof(bool), typeof(CarView), false, propertyChanged: Changed);
+
     private readonly CarDrawable _car = new();
 
     public CarView()
@@ -26,6 +29,9 @@ public class CarView : GraphicsView
 
     /// <summary>Araç kaydındaki serbest metin renk ("Siyah", "Metalik gri" gibi).</summary>
     public string? ColorName { get => (string?)GetValue(ColorNameProperty); set => SetValue(ColorNameProperty, value); }
+
+    /// <summary>Beyaz kart üzerindeki çizimlerde beyaz araç kaybolmasın diye gövde hafif koyulaşır.</summary>
+    public bool OnWhite { get => (bool)GetValue(OnWhiteProperty); set => SetValue(OnWhiteProperty, value); }
 
     /// <summary>Araç soldan girer, tekerlekleri dönerek durur.</summary>
     public void DriveIn()
@@ -50,7 +56,8 @@ public class CarView : GraphicsView
     {
         var v = (CarView)b;
         v._car.Body = BodyOf(v.Category);
-        v._car.Paint = PaintOf(v.ColorName);
+        var paint = PaintOf(v.ColorName);
+        v._car.Paint = v.OnWhite && paint.Equals(Colors.White) ? Color.FromArgb("#D3DBEE") : paint;
         v.Invalidate();
     }
 

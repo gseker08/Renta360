@@ -166,7 +166,7 @@
                                             <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenRentalCommand}" CommandParameter="{Binding .}" />
                                         </Border.GestureRecognizers>
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                            <ctl:CarView WidthRequest="80" HeightRequest="29" VerticalOptions="Center" Category="{Binding VehicleCategory}" ColorName="{Binding VehicleColor}" />
+                                            <ctl:CarView OnWhite="True" WidthRequest="80" HeightRequest="29" VerticalOptions="Center" Category="{Binding VehicleCategory}" ColorName="{Binding VehicleColor}" />
                                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                                                 <Label Text="{Binding CustomerName}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
                                                 <Label Style="{StaticResource Muted}" FontSize="12">

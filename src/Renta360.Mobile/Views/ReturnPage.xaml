@@ -17,12 +17,9 @@
                     <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Slots}" Spacing="6" Padding="16,0">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:PhotoSlot">
-                                <Button Text="{Binding ShortName}" TextColor="White" FontSize="13" CornerRadius="14" MinimumHeightRequest="44"
+                                <Button Text="{Binding ShortName}" ImageSource="{Binding CheckIcon}" TextColor="White" FontSize="13" CornerRadius="14" MinimumHeightRequest="44"
                                         BackgroundColor="{StaticResource Deep}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectSlotCommand}" CommandParameter="{Binding .}">
                                     <Button.Triggers>
-                                        <DataTrigger TargetType="Button" Binding="{Binding IsDone}" Value="True">
-                                            <Setter Property="ImageSource" Value="ic_check_white.png" />
-                                        </DataTrigger>
                                         <DataTrigger TargetType="Button" Binding="{Binding HasNewDamage}" Value="True">
                                             <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
                                         </DataTrigger>
@@ -43,7 +40,15 @@
         <!-- 1: Teslim ve iade fotoğraflarının karşılaştırması -->
         <ScrollView Grid.Row="1" IsVisible="{Binding IsStep1}">
             <VerticalStackLayout Spacing="12" Padding="0,0,0,20">
-                <ctl:CompareView HeightRequest="236" Before="{Binding Selected.PickupUrl}" After="{Binding Selected.PhotoUrl}" />
+                <Grid SafeAreaEdges="None">
+                    <ctl:CompareView HeightRequest="236" Before="{Binding Selected.PickupUrl}" After="{Binding Selected.PhotoUrl}" />
+                    <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource Ink}" Margin="12" VerticalOptions="Start" HorizontalOptions="Start" InputTransparent="True">
+                        <Label Text="Teslimde" TextColor="White" Style="{StaticResource BadgeText}" />
+                    </Border>
+                    <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource Ink}" Margin="12" VerticalOptions="Start" HorizontalOptions="End" InputTransparent="True">
+                        <Label Text="İadede" TextColor="White" Style="{StaticResource BadgeText}" />
+                    </Border>
+                </Grid>
                 <Border Style="{StaticResource Card}" Margin="16,-28,16,0" Padding="16,14">
                     <Border.Shadow>
                         <Shadow Brush="{StaticResource Ink}" Opacity="0.14" Radius="18" Offset="0,8" />

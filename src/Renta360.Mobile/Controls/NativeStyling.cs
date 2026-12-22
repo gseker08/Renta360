@@ -11,6 +11,11 @@ public static class NativeStyling
         Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoLine", (h, _) => Clear(h.PlatformView));
         Microsoft.Maui.Handlers.DatePickerHandler.Mapper.AppendToMapping("NoLine", (h, _) => Clear(h.PlatformView));
         Microsoft.Maui.Handlers.TimePickerHandler.Mapper.AppendToMapping("NoLine", (h, _) => Clear(h.PlatformView));
+        Microsoft.Maui.Handlers.SearchBarHandler.Mapper.AppendToMapping("NoLine", (h, _) =>
+        {
+            foreach (var id in new[] { Resource.Id.search_plate, Resource.Id.submit_area })
+                if (h.PlatformView.FindViewById(id) is { } plate) plate.SetBackgroundColor(Android.Graphics.Color.Transparent);
+        });
 
         static void Clear(Android.Views.View view) =>
             view.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
