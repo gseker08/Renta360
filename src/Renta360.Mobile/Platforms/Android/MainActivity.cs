@@ -14,7 +14,10 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
         // Bütün başlıklar mavi: durum çubuğu simgeleri açık renk kalsın.
-        if (Window is { } window && WindowCompat.GetInsetsController(window, window.DecorView) is { } bars)
-            bars.AppearanceLightStatusBars = false;
+        if (Window is not { } window || WindowCompat.GetInsetsController(window, window.DecorView) is not { } bars) return;
+        bars.AppearanceLightStatusBars = false;
+        // Alt sistem çubuğu beyaz alt panellerin devamı gibi görünsün. Android 15'ten itibaren zaten saydamdır.
+        bars.AppearanceLightNavigationBars = true;
+        if (!OperatingSystem.IsAndroidVersionAtLeast(35)) window.SetNavigationBarColor(Android.Graphics.Color.White);
     }
 }

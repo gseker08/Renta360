@@ -141,7 +141,11 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
             BuildChips();
             if (SelectedVehicle is not null && _available.All(v => v.Id != SelectedVehicle.Id)) SelectedVehicle = null;
             if (SelectedVehicle is null) Quote = null;
-            else Quote = await Api.GetQuoteAsync(SelectedVehicle.Id, Start, End, DailyRate, Discount);
+            else
+            {
+                var quote = await Api.GetQuoteAsync(SelectedVehicle.Id, Start, End, DailyRate, Discount);
+                if (version == _loadVersion) Quote = quote;
+            }
         }, showBusy: false);
     }
 

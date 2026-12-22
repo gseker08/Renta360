@@ -28,7 +28,7 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <VerticalStackLayout>
                                 <Label Text="{Binding Dashboard.OccupancyPercent, StringFormat='%{0}'}" Style="{StaticResource Figure}" TextColor="White" FontSize="60" LineHeight="0.9" />
-                                <Label Text="doluluk oranı" Style="{StaticResource OnBlue}" />
+                                <Label Text="doluluk oranı" Style="{StaticResource OnBlue}" Margin="0,-10,0,0" />
                             </VerticalStackLayout>
                             <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4" VerticalOptions="End">
                                 <Label Text="Bu ay tahsilat" Style="{StaticResource OnBlue}" HorizontalTextAlignment="End" VerticalOptions="Center" />
