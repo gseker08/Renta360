@@ -33,6 +33,7 @@ public partial class RentalsViewModel : BaseViewModel
     [RelayCommand]
     public async Task LoadAsync()
     {
+        OnPropertyChanged(nameof(CanCreateRental));
         SelectedTab ??= Tabs[1];
         await RunAsync(async () =>
         {

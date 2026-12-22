@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
+using Renta360.Mobile.Controls;
 using Renta360.Mobile.Services;
 using Renta360.Mobile.ViewModels;
 using Renta360.Mobile.Views;
@@ -13,7 +14,17 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
-            .UseMauiCommunityToolkit();
+            .UseMauiCommunityToolkit()
+            .ConfigureFonts(fonts =>
+            {
+                fonts.AddFont("Archivo-Regular.ttf", "ArchivoRegular");
+                fonts.AddFont("Archivo-SemiBold.ttf", "ArchivoSemiBold");
+                fonts.AddFont("Archivo-Bold.ttf", "ArchivoBold");
+                fonts.AddFont("Archivo-Wide.ttf", "ArchivoWide");
+                fonts.AddFont("Archivo-WideBlack.ttf", "ArchivoWideBlack");
+                fonts.AddFont("Archivo-Plate.ttf", "ArchivoPlate");
+            });
+        NativeStyling.Apply();
 
         // Servisler
         builder.Services.AddSingleton<AppSettings>();
@@ -40,6 +51,9 @@ public static class MauiProgram
         builder.Services.AddTransient<CustomerDetailPage>().AddTransient<CustomerDetailViewModel>();
         builder.Services.AddTransient<CustomerEditPage>().AddTransient<CustomerEditViewModel>();
         builder.Services.AddTransient<SettingsPage>().AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<ChangePasswordPage>().AddTransient<ChangePasswordViewModel>();
+        builder.Services.AddTransient<UsersPage>().AddTransient<UsersViewModel>();
+        builder.Services.AddTransient<UserEditPage>().AddTransient<UserEditViewModel>();
 
 #if DEBUG
         builder.Logging.AddDebug();

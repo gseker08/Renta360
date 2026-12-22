@@ -18,13 +18,14 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
         WeakReferenceMessenger.Default.Register(this);
     }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(StepTitle))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(StepTitle), nameof(StepText))]
     private int _step = 1;
 
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
     public bool IsStep3 => Step == 3;
-    public string StepTitle => Step switch { 1 => "1 · Müşteri", 2 => "2 · Tarih ve araç", _ => "3 · Fiyat ve özet" };
+    public string StepTitle => Step switch { 1 => "Müşteri", 2 => "Tarih ve araç", _ => "Fiyat ve özet" };
+    public string StepText => $"Adım {Step} / 3";
 
     // ---- Adım 1 ----
     [ObservableProperty] private string? _customerSearch;
@@ -32,14 +33,28 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     public ObservableCollection<CustomerDto> Customers { get; } = new();
 
     // ---- Adım 2 ----
-    [ObservableProperty] private DateTime _startDate;
-    [ObservableProperty] private TimeSpan _startTime;
-    [ObservableProperty] private DateTime _endDate;
-    [ObservableProperty] private TimeSpan _endTime;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private DateTime _startDate;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private TimeSpan _startTime;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private DateTime _endDate;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private TimeSpan _endTime;
+    [ObservableProperty] private string? _dateError;
     [ObservableProperty] private string _pickupLocation = "Merkez Ofis";
     [ObservableProperty] private string _returnLocation = "Merkez Ofis";
-    [ObservableProperty] private VehicleDto? _selectedVehicle;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasVehicle), nameof(VehicleName), nameof(VehicleSpec))] private VehicleDto? _selectedVehicle;
+    [ObservableProperty] private string _availableText = "";
+    [ObservableProperty] private VehicleChip? _selectedChip;
+    private List<VehicleDto> _available = new();
+    private int _loadVersion;
+
+    /// <summary>Filtreden geçen müsait araçlar.</summary>
     public ObservableCollection<VehicleDto> Vehicles { get; } = new();
+    public ObservableCollection<VehicleChip> Chips { get; } = new();
+    public bool HasVehicle => SelectedVehicle is not null;
+    public string VehicleName => SelectedVehicle is { } v ? $"{v.Brand} {v.Model}" : "Araç seçin";
+    public string VehicleSpec => SelectedVehicle is { } v
+        ? $"{v.FuelType.GetDisplayName()}, {v.Transmission.GetDisplayName().ToLower(App.Turkish)}, {v.Year}"
+        : "Listeden bir araca dokunun";
+    public string DurationText => End > Start ? $"{Math.Max(1, (int)Math.Ceiling((End - Start).TotalDays - 0.0001))} gün" : "–";
     public DateTime Start => StartDate.Date + StartTime;
     public DateTime End => EndDate.Date + EndTime;
 
@@ -107,18 +122,69 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     [RelayCommand]
     private async Task LoadVehiclesAsync()
     {
+        var version = ++_loadVersion;
         if (End <= Start)
         {
-            await Dialogs.AlertAsync("Tarih", "Dönüş tarihi alış tarihinden sonra olmalıdır.");
+            DateError = "Dönüş tarihi alış tarihinden sonra olmalıdır.";
+            _available = new List<VehicleDto>();
+            SelectedVehicle = null;
+            Quote = null;
+            ApplyChip();
             return;
         }
+        DateError = null;
         await RunAsync(async () =>
         {
             var list = await Api.GetAvailableVehiclesAsync(Start, End);
-            Vehicles.Clear();
-            foreach (var v in list) Vehicles.Add(v);
-            if (SelectedVehicle is not null && Vehicles.All(v => v.Id != SelectedVehicle.Id)) SelectedVehicle = null;
-        });
+            if (version != _loadVersion) return; // Bu sırada tarih yeniden değişti; son istek geçerli.
+            _available = list;
+            BuildChips();
+            if (SelectedVehicle is not null && _available.All(v => v.Id != SelectedVehicle.Id)) SelectedVehicle = null;
+            if (SelectedVehicle is null) Quote = null;
+            else Quote = await Api.GetQuoteAsync(SelectedVehicle.Id, Start, End, DailyRate, Discount);
+        }, showBusy: false);
+    }
+
+    // Tarih veya saat değişince müsait araçlar kendiliğinden yenilenir.
+    partial void OnStartDateChanged(DateTime value) => OnDatesChanged();
+    partial void OnStartTimeChanged(TimeSpan value) => OnDatesChanged();
+    partial void OnEndDateChanged(DateTime value) => OnDatesChanged();
+    partial void OnEndTimeChanged(TimeSpan value) => OnDatesChanged();
+
+    private void OnDatesChanged()
+    {
+        if (IsStep2) _ = LoadVehiclesAsync();
+    }
+
+    private void BuildChips()
+    {
+        var all = new[]
+        {
+            new VehicleChip("Tümü", _ => true),
+            new VehicleChip("Ekonomik", v => v.Category == VehicleCategory.Economy),
+            new VehicleChip("Otomatik", v => v.Transmission == TransmissionType.Automatic),
+            new VehicleChip("Dizel", v => v.FuelType == FuelType.Diesel),
+            new VehicleChip("SUV", v => v.Category == VehicleCategory.Suv),
+        };
+        var title = SelectedChip?.Title;
+        Chips.Clear();
+        foreach (var chip in all.Where(c => _available.Any(c.Match))) Chips.Add(chip); // Karşılığı olmayan filtre gösterilmez.
+        SelectedChip = Chips.FirstOrDefault(c => c.Title == title) ?? Chips.FirstOrDefault();
+        ApplyChip();
+    }
+
+    [RelayCommand]
+    private void SelectChip(VehicleChip chip)
+    {
+        SelectedChip = chip;
+        ApplyChip();
+    }
+
+    private void ApplyChip()
+    {
+        Vehicles.Clear();
+        foreach (var v in _available.Where(v => SelectedChip?.Match(v) ?? true)) Vehicles.Add(v);
+        AvailableText = _available.Count == 0 ? "Müsait araç yok" : $"{Vehicles.Count} araç müsait";
     }
 
     [RelayCommand]
@@ -126,21 +192,32 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     {
         SelectedVehicle = vehicle;
         DailyRate = vehicle.DailyRate;
-        Step = 3;
         await RefreshQuoteAsync();
+    }
+
+    [RelayCommand]
+    private void GoToSummary()
+    {
+        if (SelectedVehicle is not null && Quote is not null) Step = 3;
     }
 
     [RelayCommand]
     private async Task RefreshQuoteAsync()
     {
         if (SelectedVehicle is null) return;
-        await RunAsync(async () => Quote = await Api.GetQuoteAsync(SelectedVehicle.Id, Start, End, DailyRate, Discount), showBusy: false);
+        await RunAsync(async () =>
+        {
+            var vehicleId = SelectedVehicle.Id;
+            var quote = await Api.GetQuoteAsync(vehicleId, Start, End, DailyRate, Discount);
+            if (SelectedVehicle?.Id == vehicleId) Quote = quote; // Bu sırada başka araca dokunulduysa eski fiyatı yazma.
+        }, showBusy: false);
     }
 
     [RelayCommand]
-    private void Back()
+    private async Task BackAsync()
     {
         if (Step > 1) Step--;
+        else await Shell.Current.GoToAsync("..");
     }
 
     [RelayCommand]
@@ -172,3 +249,6 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
         await GoToAsync(route, new Dictionary<string, object> { ["id"] = created.Summary.Id });
     }
 }
+
+/// <summary>Müsait araç listesindeki hızlı filtre.</summary>
+public record VehicleChip(string Title, Func<VehicleDto, bool> Match);

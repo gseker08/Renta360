@@ -85,3 +85,10 @@ PDF için QuestPDF Community lisansı kullanılır (yıllık cirosu 1M USD altı
 - **Teslim sihirbazı:** kimlik/ehliyet kontrolü → 9 açı fotoğraf (+ mevcut hasarlar) → km/yakıt → müşteri imzası
 - **İade:** teslim ve iade fotoğrafları yan yana, yeni hasar işaretleme, km/yakıt, ek ücretler
 - **Araçlar / Müşteriler:** liste, detay, düzenleme, bakım kayıtları, müşteri risk skoru
+- **Ayarlar:** şifre değiştirme, sunucu adresi; yöneticiler için kullanıcı ekleme, rol ve pasife alma
+
+### Tasarım
+
+- Renkler ve stiller `Resources/Styles/Styles.xaml`, kod tarafındaki karşılıkları `Controls/Palette.cs` içindedir; ikisi birlikte değişir.
+- Yazı tipi Archivo (SIL OFL, `Resources/Archivo-OFL.txt`). Kalınlık `FontAttributes` ile değil, `FontFamily` ile seçilir.
+- Plaka, araç çizimi, doluluk şeridi, alt menü gibi ortak parçalar `Controls/` klasöründedir.

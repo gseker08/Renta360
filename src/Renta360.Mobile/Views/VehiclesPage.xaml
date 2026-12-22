@@ -3,45 +3,56 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
              xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
              x:Class="Renta360.Mobile.Views.VehiclesPage"
              x:DataType="vm:VehiclesViewModel"
-             x:Name="Root"
-             Title="Araçlar">
-    <ContentPage.ToolbarItems>
-        <ToolbarItem x:Name="AddItem" Text="+ Araç" Command="{Binding AddCommand}" />
-    </ContentPage.ToolbarItems>
-    <Grid RowDefinitions="Auto,Auto,*">
-        <SearchBar Placeholder="Plaka, marka veya model" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" Margin="8,8,8,0" />
-        <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Filters}" Spacing="8" Padding="16,8">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="vm:VehicleFilter">
-                        <Button Text="{Binding Title}" Padding="14,6" CornerRadius="16" FontSize="13" BorderWidth="1" BorderColor="#D1D5DB"
-                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectFilterCommand}" CommandParameter="{Binding .}">
-                            <Button.BackgroundColor>
-                                <MultiBinding Converter="{StaticResource SelectedBg}">
-                                    <Binding Path="." />
-                                    <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedFilter" />
-                                </MultiBinding>
-                            </Button.BackgroundColor>
-                            <Button.TextColor>
-                                <MultiBinding Converter="{StaticResource SelectedText}">
-                                    <Binding Path="." />
-                                    <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedFilter" />
-                                </MultiBinding>
-                            </Button.TextColor>
-                        </Button>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
-            </HorizontalStackLayout>
-        </ScrollView>
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,Auto,*" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,16">
+            <ctl:PageHeader Title="Araçlar" ShowBack="False">
+                <Button Text="Araç" ImageSource="ic_plus_white.png" ContentLayout="Left,4" Style="{StaticResource HeroButton}" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}" />
+            </ctl:PageHeader>
+            <Border Style="{StaticResource Field}" Padding="0">
+                <SearchBar Placeholder="Plaka, marka veya model" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" />
+            </Border>
+        </VerticalStackLayout>
+        <Grid Grid.Row="1" Padding="16,12,0,0" SafeAreaEdges="None">
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Filters}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VehicleFilter">
+                            <Button Text="{Binding Title}" Style="{StaticResource ChipButton}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectFilterCommand}" CommandParameter="{Binding .}">
+                                <Button.BackgroundColor>
+                                    <MultiBinding Converter="{StaticResource SelectedBg}">
+                                        <Binding Path="." />
+                                        <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedFilter" />
+                                    </MultiBinding>
+                                </Button.BackgroundColor>
+                                <Button.TextColor>
+                                    <MultiBinding Converter="{StaticResource SelectedText}">
+                                        <Binding Path="." />
+                                        <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedFilter" />
+                                    </MultiBinding>
+                                </Button.TextColor>
+                            </Button>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </ScrollView>
+        </Grid>
         <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Items}" SelectionMode="None" Margin="16,0">
+                <CollectionView.Header>
+                    <BoxView HeightRequest="12" Color="Transparent" />
+                </CollectionView.Header>
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="120" Color="Transparent" />
+                </CollectionView.Footer>
                 <CollectionView.EmptyView>
-                    <Label Text="Araç bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,40" />
+                    <Label Text="Araç bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,60" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemsLayout>
-                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="c:VehicleDto">
@@ -49,40 +60,44 @@
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
-                                <Label Text="{Binding Plate}" FontAttributes="Bold" FontSize="16" />
-                                <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}">
-                                    <Label Text="{Binding Status, Converter={StaticResource EnumDisplay}}" FontSize="11" FontAttributes="Bold" />
-                                </Border>
-                                <Label Grid.Row="1">
-                                    <Label.FormattedText>
-                                        <FormattedString>
-                                            <Span Text="{Binding Brand}" />
-                                            <Span Text=" " />
-                                            <Span Text="{Binding Model}" />
-                                            <Span Text=" · " />
-                                            <Span Text="{Binding Year}" />
-                                        </FormattedString>
-                                    </Label.FormattedText>
-                                </Label>
-                                <Label Grid.Row="1" Grid.Column="1" Text="{Binding DailyRate, Converter={StaticResource Money}}" FontAttributes="Bold" HorizontalOptions="End" />
-                                <Label Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Muted}">
-                                    <Label.FormattedText>
-                                        <FormattedString>
-                                            <Span Text="{Binding Mileage, StringFormat='{0:N0} km'}" />
-                                            <Span Text=" · " />
-                                            <Span Text="{Binding FuelType, Converter={StaticResource EnumDisplay}}" />
-                                            <Span Text=" · " />
-                                            <Span Text="{Binding Transmission, Converter={StaticResource EnumDisplay}}" />
-                                        </FormattedString>
-                                    </Label.FormattedText>
-                                </Label>
+                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                                <ctl:CarView WidthRequest="84" HeightRequest="30" VerticalOptions="Center" Category="{Binding Category}" ColorName="{Binding Color}" />
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                    <Label Style="{StaticResource Strong}" LineBreakMode="TailTruncation">
+                                        <Label.Text>
+                                            <MultiBinding StringFormat="{}{0} {1}">
+                                                <Binding Path="Brand" />
+                                                <Binding Path="Model" />
+                                            </MultiBinding>
+                                        </Label.Text>
+                                    </Label>
+                                    <Label Text="{Binding Year}" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="3">
+                                    <Label Text="{Binding DailyRate, Converter={StaticResource Money}}" FontFamily="{StaticResource Wide}" FontSize="15" HorizontalOptions="End" />
+                                    <Label Text="{Binding Status, Converter={StaticResource EnumDisplay}}" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalOptions="End" />
+                                </VerticalStackLayout>
+                                <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <ctl:PlateView Text="{Binding Plate}" Size="11" />
+                                    <Label Grid.Column="1" Style="{StaticResource Muted}" FontSize="12" VerticalOptions="Center" LineBreakMode="TailTruncation">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding Mileage, StringFormat='{0:N0} km'}" />
+                                                <Span Text=", " />
+                                                <Span Text="{Binding FuelType, Converter={StaticResource EnumDisplay}}" />
+                                                <Span Text=", " />
+                                                <Span Text="{Binding Transmission, Converter={StaticResource EnumDisplay}}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                </Grid>
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" Margin="0,30" />
+        <ctl:BottomNav Grid.Row="2" Current="vehicles" CanCreate="{Binding CanEdit}" VerticalOptions="End" />
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" HorizontalOptions="Center" Margin="0,30" />
     </Grid>
 </ContentPage>

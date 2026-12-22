@@ -1,5 +1,6 @@
 using System.Globalization;
 using Renta360.Contracts;
+using Renta360.Mobile.Controls;
 
 namespace Renta360.Mobile.Converters;
 
@@ -12,23 +13,22 @@ public class EnumDisplayConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Kiralama/araç durumu ve risk seviyesi için rozet arka plan rengi.</summary>
+/// <summary>Durum, risk ve rol rozetlerinin rengi. Parametre "text" ise yazı, değilse zemin rengi.</summary>
 public class StatusColorConverter : IValueConverter
 {
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        RentalStatus.Reserved => Color.FromArgb("#DBEAFE"),
-        RentalStatus.Active => Color.FromArgb("#E0E7FF"),
-        RentalStatus.Completed => Color.FromArgb("#DCFCE7"),
-        RentalStatus.Cancelled => Color.FromArgb("#E5E7EB"),
-        VehicleStatus.Available => Color.FromArgb("#DCFCE7"),
-        VehicleStatus.Rented => Color.FromArgb("#E0E7FF"),
-        VehicleStatus.Maintenance => Color.FromArgb("#FEF3C7"),
-        VehicleStatus.OutOfService => Color.FromArgb("#E5E7EB"),
-        RiskLevel.Low => Color.FromArgb("#DCFCE7"),
-        RiskLevel.Medium => Color.FromArgb("#FEF3C7"),
-        RiskLevel.High => Color.FromArgb("#FEE2E2"),
-        _ => Color.FromArgb("#E5E7EB"),
+        var (background, text) = Pick(value);
+        return parameter as string == "text" ? text : background;
+    }
+
+    private static (Color Background, Color Text) Pick(object? value) => value switch
+    {
+        RentalStatus.Reserved or VehicleStatus.Rented or UserRole.Office => (Palette.Tint, Palette.Deep),
+        RentalStatus.Active or VehicleStatus.Maintenance or RiskLevel.Medium or UserRole.Admin => (Palette.WarningBg, Palette.WarningText),
+        RentalStatus.Completed or VehicleStatus.Available or RiskLevel.Low or UserRole.Field => (Palette.SuccessBg, Palette.SuccessDark),
+        RiskLevel.High => (Palette.DangerBg, Palette.DangerDark),
+        _ => (Palette.Line, Palette.Muted),
     };
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
@@ -40,9 +40,19 @@ public class MoneyConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not decimal d) return value;
-        var tr = App.Turkish;
-        return "₺" + (d == Math.Round(d) ? d.ToString("N0", tr) : d.ToString("N2", tr));
+        return parameter as string == "short" ? Short(d) : Format(d);
     }
+
+    public static string Format(decimal d) =>
+        "₺" + (d == Math.Round(d) ? d.ToString("N0", App.Turkish) : d.ToString("N2", App.Turkish));
+
+    /// <summary>Dar alanlar için: ₺184K, ₺1,2M. 100 bin altı tam yazılır.</summary>
+    private static string Short(decimal d) => d switch
+    {
+        >= 1_000_000 => "₺" + (d / 1_000_000).ToString("0.#", App.Turkish) + "M",
+        >= 100_000 => "₺" + (d / 1_000).ToString("0", App.Turkish) + "K",
+        _ => Format(Math.Round(d)),
+    };
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
@@ -64,7 +74,7 @@ public class PositiveConverter : IValueConverter
 public class SelectedBackgroundConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture) =>
-        values.Length == 2 && Equals(values[0], values[1]) ? Color.FromArgb("#12213A") : Colors.White;
+        values.Length == 2 && Equals(values[0], values[1]) ? Palette.Ink : parameter is "tint" ? Palette.Track : Colors.White;
 
     public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
@@ -72,20 +82,9 @@ public class SelectedBackgroundConverter : IMultiValueConverter
 public class SelectedTextColorConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture) =>
-        values.Length == 2 && Equals(values[0], values[1]) ? Colors.White : Color.FromArgb("#111827");
+        values.Length == 2 && Equals(values[0], values[1]) ? Colors.White : Palette.Ink;
 
     public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-/// <summary>Adım numarası → ilerleme çubuğu (3 adım).</summary>
-public class StepProgressConverter : IValueConverter
-{
-    public double Steps { get; set; } = 3;
-
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is int step ? step / Steps : 0d;
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
 /// <summary>Boş bırakılabilen tarih alanları için "gg.aa.yyyy" metni ↔ DateTime?.</summary>
@@ -104,4 +103,64 @@ public class NullableDateConverter : IValueConverter
             ? d
             : Binding.DoNothing;
     }
+}
+
+/// <summary>Planlanan dönüş → "1 gün 10 saat gecikti".</summary>
+public class OverdueConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not DateTime end) return "";
+        var late = DateTime.Now - end;
+        if (late.TotalMinutes < 1) return "Az önce gecikti";
+        if (late.TotalHours < 1) return $"{late.Minutes} dakika gecikti";
+        if (late.TotalDays < 1) return $"{(int)late.TotalHours} saat gecikti";
+        return late.Hours == 0 ? $"{(int)late.TotalDays} gün gecikti" : $"{(int)late.TotalDays} gün {late.Hours} saat gecikti";
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Rozet için kısa rol adı.</summary>
+public class RoleShortConverter : IValueConverter
+{
+    public static string Name(UserRole role) => role switch { UserRole.Admin => "Yönetici", UserRole.Office => "Ofis", _ => "Saha" };
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is UserRole r ? Name(r) : "";
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Ad soyad → baş harfler.</summary>
+public class InitialsConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var words = (value as string ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var text = words.Length switch { 0 => "", 1 => words[0][..Math.Min(2, words[0].Length)], _ => $"{words[0][0]}{words[^1].TrimStart('(')[..1]}" };
+        return text.ToUpper(App.Turkish);
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Listede seçili kartın mavi çerçevesi.</summary>
+public class SelectedStrokeConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        new SolidColorBrush(values.Length == 2 && values[0] is not null && Equals(values[0], values[1]) ? Palette.Blue : Colors.Transparent);
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Bool → iki renkten biri. Örnek parametre: "#FFB020|#1229C4".</summary>
+public class BoolColorConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var parts = ((string)parameter!).Split('|');
+        return Color.FromArgb(value is true ? parts[0] : parts[1]);
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

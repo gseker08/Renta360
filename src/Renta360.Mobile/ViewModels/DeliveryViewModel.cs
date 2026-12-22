@@ -15,20 +15,33 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
 
     public DeliveryViewModel(ApiClient api, IDialogService dialogs, PhotoService photos) : base(api, dialogs) => _photos = photos;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsStep4), nameof(StepText))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsStep4), nameof(StepText), nameof(StepTitle), nameof(PrimaryText))]
     private int _step = 1;
 
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
     public bool IsStep3 => Step == 3;
     public bool IsStep4 => Step == 4;
-    public string StepText => Step switch
+    public string StepText => $"Teslim, adım {Step} / 4";
+    public string StepTitle => Step switch
     {
-        1 => "Adım 1 / 4 · Kimlik ve ehliyet",
-        2 => "Adım 2 / 4 · Araç fotoğrafları",
-        3 => "Adım 3 / 4 · Km ve yakıt",
-        _ => "Adım 4 / 4 · İmza ve teslim",
+        1 => "Kimlik ve ehliyet",
+        2 => "Araç fotoğrafları",
+        3 => "Km ve yakıt",
+        _ => "İmza ve teslim",
     };
+
+    /// <summary>Alt düğme o adımda sıradaki işi söyler.</summary>
+    public string PrimaryText => Step switch
+    {
+        1 => "Fotoğraflara geç",
+        2 => NextSlot is { } s ? $"{s.Name} fotoğrafını çek" : "Km ve yakıta geç",
+        3 => "İmzaya geç",
+        _ => "Teslimi tamamla",
+    };
+
+    private PhotoSlot? NextSlot => Slots.FirstOrDefault(s => s.IsMissing);
+    public string NextSlotText => NextSlot?.Name ?? "Km ve yakıt";
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LicenseText), nameof(LicenseWarning))]
     private RentalDetailDto? _detail;
@@ -39,7 +52,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
     public ObservableCollection<PhotoSlot> Slots { get; } = new(Enum.GetValues<PhotoAngle>().Select(a => new PhotoSlot(a)));
     public ObservableCollection<DamageDto> ExistingDamages { get; } = new();
 
-    [ObservableProperty] private string _photoProgress = "0 / 9";
+    [ObservableProperty] private string _photoProgress = "0/9";
     [ObservableProperty] private bool _allPhotosTaken;
 
     [ObservableProperty] private int _pickupMileage;
@@ -94,12 +107,24 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
     private void UpdateProgress()
     {
         var done = Slots.Count(s => s.IsDone);
-        PhotoProgress = $"{done} / {Slots.Count}";
+        PhotoProgress = $"{done}/{Slots.Count}";
         AllPhotosTaken = done == Slots.Count;
         InspectionHelpers.MarkNext(Slots);
+        OnPropertyChanged(nameof(PrimaryText));
+        OnPropertyChanged(nameof(NextSlotText));
     }
 
     [RelayCommand]
+    private async Task PrimaryAsync()
+    {
+        if (Step == 2 && NextSlot is { } slot) await CaptureAsync(slot);
+        else if (Step == 4) await CompleteAsync();
+        else await NextAsync();
+    }
+
+    [RelayCommand]
+    private void SelectFuel(FuelLevel level) => PickupFuel = level;
+
     private async Task NextAsync()
     {
         switch (Step)
@@ -159,7 +184,6 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
         });
     }
 
-    [RelayCommand]
     private async Task CompleteAsync()
     {
         if (!HasSignature)

@@ -2,29 +2,90 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
              x:Class="Renta360.Mobile.Views.SettingsPage"
              x:DataType="vm:SettingsViewModel"
-             Title="Ayarlar">
-    <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="12">
-            <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="2">
-                    <Label Text="Oturum" Style="{StaticResource FieldLabel}" />
-                    <Label Text="{Binding UserName}" FontAttributes="Bold" />
-                    <Label Text="{Binding UserEmail}" Style="{StaticResource Muted}" />
-                    <Label Text="{Binding UserRole}" Style="{StaticResource Muted}" />
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,22">
+            <ctl:PageHeader Title="Ayarlar" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" SafeAreaEdges="None">
+                <Border Style="{StaticResource Avatar}" WidthRequest="72" HeightRequest="72" BackgroundColor="White" StrokeShape="RoundRectangle 24">
+                    <Label Text="{Binding UserName, Converter={StaticResource Initials}}" FontFamily="{StaticResource Wide}" TextColor="{StaticResource Deep}" HorizontalOptions="Center" VerticalOptions="Center" FontSize="24" />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                    <Label Text="{Binding UserName}" Style="{StaticResource H1}" LineBreakMode="TailTruncation" />
+                    <Label Text="{Binding UserEmail}" Style="{StaticResource OnBlue}" />
+                    <Label Text="{Binding UserRole}" Style="{StaticResource OnBlue}" />
                 </VerticalStackLayout>
-            </Border>
-            <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="Sunucu adresi" Style="{StaticResource FieldLabel}" />
-                    <Entry Text="{Binding ServerUrl}" Keyboard="Url" Placeholder="https://api.firmaniz.com" />
-                    <Label Text="Android emülatörde yerel API için: http://10.0.2.2:5259" Style="{StaticResource Muted}" FontSize="12" />
-                    <Button Text="Kaydet" Style="{StaticResource OutlineButton}" Command="{Binding SaveServerCommand}" />
-                </VerticalStackLayout>
-            </Border>
-            <Button Text="Çıkış yap" Style="{StaticResource DangerButton}" Command="{Binding LogoutCommand}" />
-            <Label Text="{Binding Version}" Style="{StaticResource Muted}" HorizontalOptions="Center" FontSize="12" />
+            </Grid>
         </VerticalStackLayout>
-    </ScrollView>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,18,16,20" Spacing="10">
+                <Border Style="{StaticResource Card}" Padding="14,12">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ChangePasswordCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                        <Border Style="{StaticResource Avatar}" WidthRequest="42" HeightRequest="42">
+                            <Image Source="ic_lock_deep.png" WidthRequest="20" HeightRequest="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="Şifremi değiştir" Style="{StaticResource Strong}" />
+                            <Label Text="Diğer cihazlardaki oturumlar kapanır" Style="{StaticResource Muted}" FontSize="12" LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                        <Image Grid.Column="2" Source="ic_chev_muted.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding IsAdmin}" Margin="0,8,0,0">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Yönetim" Style="{StaticResource H2}" />
+                        <Label Grid.Column="1" Text="Yalnızca yönetici görür" Style="{StaticResource Muted}" FontSize="12" VerticalOptions="Center" />
+                    </Grid>
+                    <Border Style="{StaticResource Card}" Padding="14,12">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenUsersCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                            <Border Style="{StaticResource Avatar}" WidthRequest="42" HeightRequest="42">
+                                <Image Source="ic_users_deep.png" WidthRequest="20" HeightRequest="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="Kullanıcılar" Style="{StaticResource Strong}" />
+                                <Label Text="{Binding UsersText}" Style="{StaticResource Muted}" FontSize="12" LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                            <Image Grid.Column="2" Source="ic_chev_muted.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+                <Label Text="Bağlantı" Style="{StaticResource H2}" Margin="0,8,0,0" />
+                <Border Style="{StaticResource Card}" Padding="14,12">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ToggleServerCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                        <Border Style="{StaticResource Avatar}" WidthRequest="42" HeightRequest="42">
+                            <Image Source="ic_link_deep.png" WidthRequest="20" HeightRequest="20" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="Sunucu adresi" Style="{StaticResource Strong}" />
+                            <Label Text="{Binding ServerUrl}" Style="{StaticResource Muted}" FontSize="12" LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                        <Image Grid.Column="2" Source="ic_chev_muted.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+                <VerticalStackLayout IsVisible="{Binding IsServerOpen}" Spacing="10">
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding ServerUrl}" Keyboard="Url" Placeholder="https://api.firmaniz.com" SemanticProperties.Description="Sunucu adresi" />
+                    </Border>
+                    <Button Text="Adresi kaydet" Command="{Binding SaveServerCommand}" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+        <VerticalStackLayout Grid.Row="2" Padding="16,8,16,14" Spacing="8">
+            <Button Text="Çıkış yap" Style="{StaticResource DangerButton}" MinimumHeightRequest="54" CornerRadius="18" Command="{Binding LogoutCommand}" />
+            <Label Text="{Binding Version}" Style="{StaticResource Muted}" FontSize="12" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </Grid>
 </ContentPage>

@@ -22,12 +22,38 @@ public partial class SettingsViewModel : BaseViewModel
     public string UserRole => _auth.CurrentUser?.Role.GetDisplayName() ?? "";
     public string Version => $"Renta360 {AppInfo.Current.VersionString}";
 
+    public bool IsAdmin => _auth.IsAdmin;
+
     [ObservableProperty] private string _serverUrl;
+    [ObservableProperty] private bool _isServerOpen;
+    [ObservableProperty] private string _usersText = "Hesaplar ve roller";
+
+    /// <summary>Kullanıcı sayısı yalnızca bilgi amaçlıdır; alınamazsa ayarlar yine açılır.</summary>
+    public async Task LoadAsync()
+    {
+        if (!IsAdmin) return;
+        try
+        {
+            var users = await Api.GetUsersAsync();
+            UsersText = UsersViewModel.CountText(users);
+        }
+        catch (ApiException) { }
+    }
+
+    [RelayCommand]
+    private void ToggleServer() => IsServerOpen = !IsServerOpen;
+
+    [RelayCommand]
+    private Task ChangePasswordAsync() => GoToAsync("changepassword");
+
+    [RelayCommand]
+    private Task OpenUsersAsync() => GoToAsync("users");
 
     [RelayCommand]
     private async Task SaveServerAsync()
     {
         _settings.ApiBaseUrl = ServerUrl.Trim();
+        IsServerOpen = false;
         await Dialogs.AlertAsync("Ayarlar", "Sunucu adresi kaydedildi.");
     }
 

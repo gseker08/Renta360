@@ -13,6 +13,7 @@ public class AuthService
     public string? Token { get; private set; }
     public UserDto? CurrentUser { get; private set; }
 
+    public bool IsAdmin => CurrentUser?.Role == UserRole.Admin;
     public bool IsAdminOrOffice => CurrentUser?.Role is UserRole.Admin or UserRole.Office;
 
     public async Task<bool> RestoreAsync()

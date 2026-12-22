@@ -19,7 +19,8 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDeliver), nameof(CanReturn), nameof(CanCancel), nameof(StatusText),
-        nameof(IsReservedOrLater), nameof(IsActiveOrLater), nameof(IsCompleted), nameof(KabisText), nameof(HasBalance))]
+        nameof(IsReservedOrLater), nameof(IsActiveOrLater), nameof(IsCompleted), nameof(KabisText), nameof(HasBalance), nameof(HasAction),
+        nameof(PaidRatio), nameof(VehicleText), nameof(DepositText), nameof(DurationText))]
     private RentalDetailDto? _detail;
 
     public bool CanDeliver => Detail?.Summary.Status == RentalStatus.Reserved;
@@ -29,6 +30,19 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
     public bool IsActiveOrLater => Detail?.Summary.Status is RentalStatus.Active or RentalStatus.Completed;
     public bool IsCompleted => Detail?.Summary.Status == RentalStatus.Completed;
     public bool HasBalance => Detail?.Summary.Balance > 0;
+    public bool HasAction => CanDeliver || CanReturn || IsCompleted;
+    public double PaidRatio => Detail is { Summary.TotalAmount: > 0 } d ? (double)(d.PaidAmount / d.Summary.TotalAmount) : 0;
+    public string VehicleText => Detail?.Vehicle is { } v ? $"{v.Mileage.ToString("N0", App.Turkish)} km, {v.FuelType.GetDisplayName().ToLower(App.Turkish)}, {v.Transmission.GetDisplayName().ToLower(App.Turkish)}" : "";
+    public string DurationText => Detail is null ? "" : $"{Detail.Days} gün";
+
+    public string DepositText => Detail switch
+    {
+        null => "",
+        { DepositHeld: > 0 } => "Tutulan depozito",
+        { Summary.Status: RentalStatus.Reserved } => "Depozito, teslimde alınacak",
+        _ => "Depozito",
+    };
+
     public string StatusText => Detail?.Summary.Status.GetDisplayName() ?? "";
 
     public string KabisText => Detail is null ? "" :

@@ -35,7 +35,8 @@ public static class Mapping
         r.Id, r.ContractNumber, r.Status, r.StartDate, r.EndDate, r.ActualReturnDate,
         r.VehicleId, r.Vehicle?.Plate ?? "", r.Vehicle is null ? "" : $"{r.Vehicle.Brand} {r.Vehicle.Model}",
         r.CustomerId, r.Customer?.FullName ?? "", r.Customer?.Phone ?? "",
-        r.PickupLocation, r.ReturnLocation, r.TotalAmount, r.Balance, r.IsOverdue);
+        r.PickupLocation, r.ReturnLocation, r.TotalAmount, r.Balance, r.IsOverdue,
+        r.Vehicle?.Category ?? VehicleCategory.Compact, r.Vehicle?.Color);
 
     public static PaymentDto ToDto(this Payment p) => new(p.Id, p.Date, p.Amount, p.Method, p.Type, p.Description);
 

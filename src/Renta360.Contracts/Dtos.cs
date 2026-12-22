@@ -104,7 +104,8 @@ public record RentalSummaryDto(
     int VehicleId, string Plate, string VehicleName,
     int CustomerId, string CustomerName, string CustomerPhone,
     string? PickupLocation, string? ReturnLocation,
-    decimal TotalAmount, decimal Balance, bool IsOverdue);
+    decimal TotalAmount, decimal Balance, bool IsOverdue,
+    VehicleCategory VehicleCategory = VehicleCategory.Compact, string? VehicleColor = null);
 
 public record PaymentDto(int Id, DateTime Date, decimal Amount, PaymentMethod Method, PaymentType Type, string? Description);
 

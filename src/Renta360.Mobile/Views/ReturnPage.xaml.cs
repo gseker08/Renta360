@@ -4,9 +4,17 @@ namespace Renta360.Mobile.Views;
 
 public partial class ReturnPage : ContentPage
 {
+    private readonly ReturnViewModel _vm;
+
     public ReturnPage(ReturnViewModel vm)
     {
         InitializeComponent();
-        BindingContext = vm;
+        BindingContext = _vm = vm;
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        _vm.BackCommand.Execute(null);
+        return true;
     }
 }

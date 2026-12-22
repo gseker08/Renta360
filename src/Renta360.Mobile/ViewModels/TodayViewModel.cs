@@ -12,7 +12,8 @@ public partial class TodayViewModel : BaseViewModel
 
     public TodayViewModel(ApiClient api, IDialogService dialogs, AuthService auth) : base(api, dialogs) => _auth = auth;
 
-    [ObservableProperty] private DashboardDto? _dashboard;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(FleetLegend))] private DashboardDto? _dashboard;
+    [ObservableProperty] private FlowTab? _selectedTab;
     [ObservableProperty] private bool _isRefreshing;
 
     public string Greeting
@@ -29,11 +30,27 @@ public partial class TodayViewModel : BaseViewModel
     public string TodayText => DateTime.Now.ToString("dddd, d MMMM", App.Turkish);
 
     public ObservableCollection<RentalSummaryDto> Overdue { get; } = new();
-    public ObservableCollection<RentalSummaryDto> Pickups { get; } = new();
-    public ObservableCollection<RentalSummaryDto> Returns { get; } = new();
+    public ObservableCollection<FlowTab> Tabs { get; } = new();
+
+    /// <summary>Günün teslim ve iadeleri, saat sırasıyla.</summary>
+    public ObservableCollection<FlowItem> Flow { get; } = new();
     public ObservableCollection<ExpiryAlertDto> Alerts { get; } = new();
 
     public bool HasOverdue => Overdue.Count > 0;
+    public bool HasAlerts => Alerts.Count > 0;
+    public string Initials => string.Concat((_auth.CurrentUser?.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]));
+
+    public string FleetLegend
+    {
+        get
+        {
+            if (Dashboard is not { } d) return "";
+            var parts = new List<string> { $"{d.RentedVehicles} kirada", $"{d.AvailableVehicles} müsait" };
+            if (d.MaintenanceVehicles > 0) parts.Add($"{d.MaintenanceVehicles} bakımda");
+            return string.Join(", ", parts);
+        }
+    }
+
     public bool CanCreateRental => _auth.IsAdminOrOffice;
 
     [RelayCommand]
@@ -43,10 +60,13 @@ public partial class TodayViewModel : BaseViewModel
         {
             Dashboard = await Api.GetDashboardAsync();
             Fill(Overdue, Dashboard.OverdueRentals);
-            Fill(Pickups, Dashboard.TodayPickups);
-            Fill(Returns, Dashboard.TodayReturns);
             Fill(Alerts, Dashboard.ExpiryAlerts);
+            BuildFlow(Dashboard);
             OnPropertyChanged(nameof(HasOverdue));
+            OnPropertyChanged(nameof(HasAlerts));
+            OnPropertyChanged(nameof(CanCreateRental));
+            OnPropertyChanged(nameof(Initials));
+            OnPropertyChanged(nameof(TodayText));
             OnPropertyChanged(nameof(Greeting));
         }, showBusy: !IsRefreshing);
         IsRefreshing = false;
@@ -56,13 +76,38 @@ public partial class TodayViewModel : BaseViewModel
     private Task OpenRentalAsync(RentalSummaryDto rental) =>
         GoToAsync("rental", new Dictionary<string, object> { ["id"] = rental.Id });
 
-    [RelayCommand]
-    private Task DeliverAsync(RentalSummaryDto rental) =>
-        GoToAsync("delivery", new Dictionary<string, object> { ["id"] = rental.Id });
+    private void BuildFlow(DashboardDto d)
+    {
+        int pickups = d.TodayPickups.Count, returns = d.TodayReturns.Count;
+        var kind = SelectedTab?.IsPickup;
+        Fill(Tabs, new[] { new FlowTab($"Tümü {pickups + returns}", null), new FlowTab($"Teslim {pickups}", true), new FlowTab($"İade {returns}", false) });
+        SelectedTab = Tabs.First(t => t.IsPickup == kind);
+        ApplyTab();
+    }
 
     [RelayCommand]
-    private Task ReturnAsync(RentalSummaryDto rental) =>
-        GoToAsync("return", new Dictionary<string, object> { ["id"] = rental.Id });
+    private void SelectTab(FlowTab tab)
+    {
+        SelectedTab = tab;
+        ApplyTab();
+    }
+
+    private void ApplyTab()
+    {
+        if (Dashboard is null) return;
+        var items = Dashboard.TodayPickups.Select(r => new FlowItem(r, true))
+            .Concat(Dashboard.TodayReturns.Select(r => new FlowItem(r, false)))
+            .Where(i => SelectedTab?.IsPickup is null || i.IsPickup == SelectedTab.IsPickup)
+            .OrderBy(i => i.At);
+        Fill(Flow, items);
+    }
+
+    [RelayCommand]
+    private Task RunFlowAsync(FlowItem item) =>
+        GoToAsync(item.IsPickup ? "delivery" : "return", new Dictionary<string, object> { ["id"] = item.Rental.Id });
+
+    [RelayCommand]
+    private Task OpenSettingsAsync() => GoToAsync("settings");
 
     [RelayCommand]
     private Task OpenVehicleAsync(ExpiryAlertDto alert) =>
@@ -84,5 +129,27 @@ public partial class TodayViewModel : BaseViewModel
     {
         target.Clear();
         foreach (var i in items) target.Add(i);
+    }
+}
+
+public record FlowTab(string Title, bool? IsPickup);
+
+/// <summary>Günün akışında tek bir teslim veya iade.</summary>
+public record FlowItem(RentalSummaryDto Rental, bool IsPickup)
+{
+    public DateTime At => IsPickup ? Rental.StartDate : Rental.EndDate;
+
+    /// <summary>Önceki günlerden kalan teslimlerde saat yerine tarih gösterilir.</summary>
+    public string TimeText => At.Date == DateTime.Today ? At.ToString("HH:mm") : At.ToString("d MMM", App.Turkish);
+    public string ActionText => IsPickup ? "Teslim et" : "İade al";
+    public Color DotColor => IsPickup ? Controls.Palette.Blue : Controls.Palette.Amber;
+
+    public string Place
+    {
+        get
+        {
+            var place = IsPickup ? Rental.PickupLocation : Rental.ReturnLocation;
+            return string.IsNullOrWhiteSpace(place) ? Rental.CustomerName : $"{Rental.CustomerName}, {place}";
+        }
     }
 }

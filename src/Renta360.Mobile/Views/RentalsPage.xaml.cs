@@ -15,7 +15,6 @@ public partial class RentalsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (!_vm.CanCreateRental) ToolbarItems.Clear();
         await _vm.LoadAsync();
     }
 }
