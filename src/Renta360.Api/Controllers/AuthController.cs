@@ -14,12 +14,14 @@ public class AuthController : ApiControllerBase
     private readonly AppDbContext _db;
     private readonly TokenService _tokens;
     private readonly IPasswordHasher<AppUser> _hasher;
+    private readonly UserService _users;
 
-    public AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<AppUser> hasher)
+    public AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<AppUser> hasher, UserService users)
     {
         _db = db;
         _tokens = tokens;
         _hasher = hasher;
+        _users = users;
     }
 
     [AllowAnonymous]
@@ -38,5 +40,13 @@ public class AuthController : ApiControllerBase
     {
         var user = await _db.Users.FindAsync(CurrentUserId);
         return user is null ? NotFound() : new UserDto(user.Id, user.FullName, user.Email, user.Role);
+    }
+
+    /// <summary>Kullanıcının kendi şifresini değiştirmesi. Diğer cihazlardaki oturumlar kapanır, bu cihaz için yeni token döner.</summary>
+    [HttpPost("change-password")]
+    public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request)
+    {
+        var (result, user) = await _users.ChangePasswordAsync(CurrentUserId ?? 0, request);
+        return result.Succeeded ? _tokens.Create(user!) : Problem(result);
     }
 }

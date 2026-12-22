@@ -42,7 +42,7 @@ public sealed class TestContext : IDisposable
         _conn = new SqliteConnection("DataSource=:memory:");
         _conn.Open();
         Db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_conn).Options);
-        Db.Database.EnsureCreated();
+        DatabaseInitializer.Migrate(Db);
         Files = new LocalFileStorage(StorageRoot);
         Rentals = new RentalService(Db, Time, new RentalOptions { RequireInspection = requireInspection });
         Inspection = new InspectionService(Db, Files, Time);

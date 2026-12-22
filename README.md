@@ -31,6 +31,24 @@ Geliştirme kullanıcıları (şifre `Renta360!`):
 | ofis@renta360.local | Ofis (kiralama oluşturur, düzenler) |
 | saha@renta360.local | Saha (teslim, iade, fotoğraf, tahsilat) |
 
+### Veritabanı değişiklikleri (migration)
+
+API açılırken bekleyen migration'ları kendisi uygular. Migration'dan önce oluşmuş veritabanları da
+veri kaybı olmadan yükseltilir. Modeli değiştirdiğinizde iki sağlayıcı için de migration ekleyin:
+
+```bash
+dotnet tool install -g dotnet-ef
+cd src/Renta360.Core
+dotnet ef migrations add <Ad> -c AppDbContext -o Data/Migrations/Sqlite
+dotnet ef migrations add <Ad> -c SqlServerAppDbContext -o Data/Migrations/SqlServer
+```
+
+### Kullanıcılar
+
+Yönetici, `/api/users` uçlarıyla kullanıcı ekler, rolünü değiştirir, pasife alır ve şifresini sıfırlar.
+Herkes kendi şifresini `/api/auth/change-password` ile değiştirir. Pasife alma, rol ve şifre değişikliği
+kullanıcının açık oturumlarını kapatır.
+
 ### Üretim ayarları
 
 `appsettings.json` yerine ortam değişkeni veya gizli ayar kullanın:
@@ -51,7 +69,10 @@ PDF için QuestPDF Community lisansı kullanılır (yıllık cirosu 1M USD altı
 4. Uygulama varsayılan olarak `http://10.0.2.2:5259` adresine bağlanır (emülatörden bilgisayardaki API).
    Bağlantı zaman aşımına düşerse (Windows güvenlik duvarı vb.) `adb reverse tcp:5259 tcp:5259` çalıştırıp
    **Ayarlar → Sunucu adresi** alanını `http://localhost:5259` yapın.
-   Gerçek cihazda bu alana bilgisayarın IP'sini veya canlı API adresini yazın.
+5. Gerçek telefonda denemek için telefon ve bilgisayar aynı ağda olmalı. API'yi
+   `dotnet run --project src/Renta360.Api --launch-profile "lan (telefon testi)"` ile başlatın,
+   Windows güvenlik duvarında 5259 portuna izin verin ve **Sunucu adresi** alanına `http://<bilgisayarın IP'si>:5259` yazın.
+   Şifresiz HTTP yalnızca **Debug** derlemede açıktır; Release derleme HTTPS adres ister.
 
 > Not: MAUI iş yükü olmayan bir makinede `dotnet build Renta360.sln` mobil projede hata verir;
 > o durumda API ve testleri proje yoluyla derleyin.

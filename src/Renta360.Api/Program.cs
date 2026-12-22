@@ -17,13 +17,10 @@ var config = builder.Configuration;
 
 // ---- Veritabanı ----
 var provider = config["DatabaseProvider"] ?? "Sqlite";
-builder.Services.AddDbContext<AppDbContext>(o =>
-{
-    if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
-        o.UseSqlServer(config.GetConnectionString("SqlServer"));
-    else
-        o.UseSqlite(config.GetConnectionString("Sqlite"));
-});
+if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddDbContext<AppDbContext, SqlServerAppDbContext>(o => o.UseSqlServer(config.GetConnectionString("SqlServer")));
+else
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(config.GetConnectionString("Sqlite")));
 
 // ---- Ayarlar ----
 var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
@@ -43,22 +40,35 @@ builder.Services.AddSingleton(sp => new FileUrlSigner(Encoding.UTF8.GetBytes(jwt
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<ContractPdfGenerator>();
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<RentalService>();
 builder.Services.AddScoped<InspectionService>();
 builder.Services.AddScoped<DashboardService>();
 
 // ---- Kimlik doğrulama ----
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+    .AddJwtBearer(o =>
     {
-        ValidIssuer = jwt.Issuer,
-        ValidAudience = jwt.Audience,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ClockSkew = TimeSpan.FromMinutes(1),
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+        };
+        // Pasife alınan, rolü veya şifresi değişen kullanıcının eski token'ı süresi dolmadan geçersiz olur.
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var users = context.HttpContext.RequestServices.GetRequiredService<UserService>();
+                if (!await users.IsSessionValidAsync(context.Principal!)) context.Fail("Oturum geçersiz.");
+            },
+        };
     });
 builder.Services.AddAuthorization();
 
@@ -84,7 +94,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+    DatabaseInitializer.Migrate(db);
     var isDev = app.Environment.IsDevelopment();
     if (isDev || config.GetValue<bool>("SeedSampleData")) SeedData.Initialize(db);
     UserSeeder.EnsureAdmin(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>(), config, isDev);

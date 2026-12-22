@@ -8,6 +8,9 @@ public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
+    /// <summary>Sağlayıcıya özel alt context'ler için (bkz. <see cref="SqlServerAppDbContext"/>).</summary>
+    protected AppDbContext(DbContextOptions options) : base(options) { }
+
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Rental> Rentals => Set<Rental>();
