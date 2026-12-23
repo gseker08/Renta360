@@ -128,7 +128,7 @@
                                     <DataTemplate x:DataType="c:ExtensionDto">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <Label Text="{Binding NewEndDate, StringFormat='Uzatma, yeni dönüş {0:d MMM HH:mm}'}" Style="{StaticResource Muted}" />
-                                            <Label Grid.Column="1" Text="{Binding AddedAmount, Converter={StaticResource Money}, StringFormat='{0} dahil'}" Style="{StaticResource Muted}" />
+                                            <Label Grid.Column="1" Text="{Binding AddedAmount, Converter={StaticResource Money}, StringFormat='{0} dahil'}" Style="{StaticResource Muted}" IsVisible="{Binding Source={x:Reference Root}, Path=BindingContext.IsCompleted, Converter={StaticResource Not}}" />
                                         </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
