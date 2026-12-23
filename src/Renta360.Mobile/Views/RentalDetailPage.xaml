@@ -68,6 +68,9 @@
                         </Grid>
                     </Border>
 
+                    <Button Text="Rezervasyonu düzenle" Style="{StaticResource TintButton}" Margin="16,0" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
+                    <Button Text="Süreyi uzat" Style="{StaticResource TintButton}" Margin="16,0" Command="{Binding ExtendCommand}" IsVisible="{Binding CanExtend}" />
+
                     <!-- Ücret ve bakiye -->
                     <Border Style="{StaticResource Card}" Margin="16,0" Padding="14" ctl:Motion.Rise="110">
                         <VerticalStackLayout Spacing="10">
@@ -110,6 +113,26 @@
                                 <Label Text="Ek ücretler" Style="{StaticResource Muted}" />
                                 <Label Grid.Column="1" Text="{Binding Detail.ExtraCharges, Converter={StaticResource Money}}" FontFamily="{StaticResource Bold}" />
                             </Grid>
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Charges}" Spacing="4" IsVisible="{Binding Detail.ExtraCharges, Converter={StaticResource Positive}}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="c:ChargeDto">
+                                        <Grid ColumnDefinitions="*,Auto" Padding="12,0,0,0">
+                                            <Label Text="{Binding Type, Converter={StaticResource EnumDisplay}}" Style="{StaticResource Muted}" FontSize="12" />
+                                            <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Money}}" Style="{StaticResource Muted}" FontSize="12" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Extensions}" Spacing="4" IsVisible="{Binding HasExtensions}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="c:ExtensionDto">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Text="{Binding NewEndDate, StringFormat='Uzatma, yeni dönüş {0:d MMM HH:mm}'}" Style="{StaticResource Muted}" />
+                                            <Label Grid.Column="1" Text="{Binding AddedAmount, Converter={StaticResource Money}, StringFormat='{0} dahil'}" Style="{StaticResource Muted}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
                             <Grid ColumnDefinitions="*,Auto">
                                 <Label Text="{Binding DepositText}" Style="{StaticResource Muted}" />
                                 <Label Grid.Column="1" FontFamily="{StaticResource Bold}">
@@ -128,10 +151,17 @@
                     <!-- Belgeler -->
                     <Border Style="{StaticResource Card}" Margin="16,0" Padding="14,4" ctl:Motion.Rise="180">
                         <VerticalStackLayout>
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinimumHeightRequest="48">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" MinimumHeightRequest="48">
                                 <Image Source="ic_doc_blue.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="Kira sözleşmesi (PDF)" FontFamily="{StaticResource SemiBold}" VerticalOptions="Center" />
-                                <Button Grid.Column="2" Text="Paylaş" Style="{StaticResource LinkButton}" Command="{Binding ShareContractCommand}" />
+                                <Label Grid.Column="1" Text="Kira sözleşmesi" FontFamily="{StaticResource SemiBold}" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                                <Button Grid.Column="2" Text="Önizle" Style="{StaticResource LinkButton}" Command="{Binding PreviewContractCommand}" />
+                                <Button Grid.Column="3" Text="Paylaş" Style="{StaticResource LinkButton}" Command="{Binding ShareContractCommand}" />
+                            </Grid>
+                            <BoxView Style="{StaticResource Separator}" IsVisible="{Binding IsCompleted}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinimumHeightRequest="48" IsVisible="{Binding IsCompleted}">
+                                <Image Source="ic_doc_blue.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="İade belgesi" FontFamily="{StaticResource SemiBold}" VerticalOptions="Center" />
+                                <Button Grid.Column="2" Text="Önizle" Style="{StaticResource LinkButton}" Command="{Binding PreviewReturnReportCommand}" />
                             </Grid>
                             <BoxView Style="{StaticResource Separator}" />
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="0,8">
@@ -141,6 +171,7 @@
                                     <Label Text="{Binding KabisText}" Style="{StaticResource Muted}" FontSize="12" />
                                 </VerticalStackLayout>
                             </Grid>
+                            <Button Text="Bildirildi olarak işaretle" ImageSource="ic_check_deep.png" ContentLayout="Left,8" Style="{StaticResource TintButton}" Margin="0,2,0,10" Command="{Binding MarkKabisCommand}" IsVisible="{Binding CanMarkKabis}" />
                         </VerticalStackLayout>
                     </Border>
 
@@ -167,8 +198,11 @@
                                 </BindableLayout.EmptyView>
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:PaymentDto">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <VerticalStackLayout>
+                                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="44">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.VoidPaymentCommand}" CommandParameter="{Binding .}" />
+                                            </Grid.GestureRecognizers>
+                                            <VerticalStackLayout VerticalOptions="Center">
                                                 <Label Text="{Binding Type, Converter={StaticResource EnumDisplay}}" FontFamily="{StaticResource SemiBold}" />
                                                 <Label Style="{StaticResource Muted}" FontSize="12">
                                                     <Label.FormattedText>
@@ -179,8 +213,16 @@
                                                         </FormattedString>
                                                     </Label.FormattedText>
                                                 </Label>
+                                                <Label Text="{Binding VoidReason, StringFormat='İptal edildi: {0}'}" TextColor="{StaticResource DangerDark}" FontSize="12" IsVisible="{Binding VoidedAt, Converter={StaticResource NotNull}}" />
                                             </VerticalStackLayout>
-                                            <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Money}}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                                            <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Money}}" Style="{StaticResource Strong}" VerticalOptions="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding VoidedAt, Converter={StaticResource NotNull}}" Value="True">
+                                                        <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                        <Setter Property="TextColor" Value="{StaticResource MutedColor}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
                                         </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
@@ -193,6 +235,19 @@
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Teslim ve iade kanıtları" Style="{StaticResource H2}" />
                             <Label Text="{Binding Detail.SignedAt, StringFormat='Müşteri imzası: {0:dd.MM.yyyy HH:mm}', TargetNullValue='Müşteri imzası yok'}" Style="{StaticResource Muted}" />
+                            <Label Text="{Binding DocumentsText}" Style="{StaticResource Muted}" />
+                            <FlexLayout BindableLayout.ItemsSource="{Binding Detail.Documents}" Wrap="Wrap" JustifyContent="Start">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="c:RentalDocumentDto">
+                                        <VerticalStackLayout WidthRequest="98" Margin="0,0,8,8" Spacing="2">
+                                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" HeightRequest="72" BackgroundColor="{StaticResource Line}">
+                                                <Image Source="{Binding Url}" Aspect="AspectFill" />
+                                            </Border>
+                                            <Label Text="{Binding Type, Converter={StaticResource EnumDisplay}}" Style="{StaticResource Muted}" FontSize="11" LineBreakMode="TailTruncation" />
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </FlexLayout>
                             <FlexLayout BindableLayout.ItemsSource="{Binding Detail.Photos}" Wrap="Wrap" JustifyContent="Start">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:PhotoDto">

@@ -13,6 +13,8 @@ public class JwtOptions
     /// <summary>En az 32 karakter. Üretimde ortam değişkeni veya secret store'dan verilmelidir.</summary>
     public string SigningKey { get; set; } = "";
     public int ExpiresHours { get; set; } = 12;
+    /// <summary>Uygulama bu kadar gün hiç kullanılmazsa yeniden şifre istenir.</summary>
+    public int RefreshDays { get; set; } = 30;
 }
 
 public class TokenService

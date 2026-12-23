@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
+             x:Class="Renta360.Mobile.Views.RentalEditPage"
+             x:DataType="vm:RentalEditViewModel"
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,14">
+            <ctl:PageHeader Title="Rezervasyonu düzenle" Subtitle="{Binding Subtitle}" />
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,14,16,24" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <VerticalStackLayout>
+                                <Label Text="Alış" Style="{StaticResource FieldLabel}" />
+                                <DatePicker Date="{Binding StartDate}" Format="d MMM yyyy" SemanticProperties.Description="Alış tarihi" />
+                                <TimePicker Time="{Binding StartTime}" Format="HH:mm" SemanticProperties.Description="Alış saati" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="Dönüş" Style="{StaticResource FieldLabel}" />
+                                <DatePicker Date="{Binding EndDate}" Format="d MMM yyyy" SemanticProperties.Description="Dönüş tarihi" />
+                                <TimePicker Time="{Binding EndTime}" Format="HH:mm" SemanticProperties.Description="Dönüş saati" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <VerticalStackLayout>
+                                <Label Text="Alış yeri" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                    <Entry Text="{Binding PickupLocation}" SemanticProperties.Description="Alış yeri" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="Dönüş yeri" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                    <Entry Text="{Binding ReturnLocation}" SemanticProperties.Description="Dönüş yeri" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding VehicleName}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding VehicleNote}" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <ctl:PlateView Grid.Column="1" Text="{Binding Vehicle.Plate}" />
+                        </Grid>
+                        <BoxView Style="{StaticResource Separator}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Label Text="{Binding AvailabilityText}" FontFamily="{StaticResource Bold}" TextColor="{StaticResource SuccessDark}" VerticalOptions="Center">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsUnavailable}" Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource DangerDark}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Button Grid.Column="1" Text="Aracı değiştir" Style="{StaticResource LinkButton}" Command="{Binding ChangeVehicleCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <VerticalStackLayout>
+                                <Label Text="Günlük ücret (₺)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                    <Entry Text="{Binding DailyRate}" Keyboard="Numeric" Unfocused="OnPriceUnfocused" SemanticProperties.Description="Günlük ücret (₺)" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="İndirim (₺)" Style="{StaticResource FieldLabel}" />
+                                <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                    <Entry Text="{Binding Discount}" Keyboard="Numeric" Unfocused="OnPriceUnfocused" SemanticProperties.Description="İndirim (₺)" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+                        <VerticalStackLayout>
+                            <Label Text="Depozito (₺)" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                <Entry Text="{Binding Deposit}" Keyboard="Numeric" SemanticProperties.Description="Depozito (₺)" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource WarningBg}" Padding="14,12">
+                    <Label Text="Araç değişirse çekilmiş teslim fotoğrafları, herhangi bir değişiklikte de alınmış imza silinir." TextColor="{StaticResource WarningText}" FontFamily="{StaticResource SemiBold}" FontSize="13" />
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+        <Border Grid.Row="2" Style="{StaticResource Footer}">
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout>
+                        <Label Text="{Binding QuoteText}" Style="{StaticResource Muted}" />
+                        <Label Text="{Binding PreviousText}" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="1" Text="{Binding Quote.Total, Converter={StaticResource Money}}" Style="{StaticResource Figure}" FontSize="24" VerticalOptions="Center" />
+                </Grid>
+                <Button Text="Değişiklikleri kaydet" ImageSource="ic_check_ink.png" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+            </VerticalStackLayout>
+        </Border>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" HorizontalOptions="Center" />
+    </Grid>
+</ContentPage>

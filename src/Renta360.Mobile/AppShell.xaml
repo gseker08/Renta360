@@ -9,6 +9,8 @@
 
     <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" />
 
+    <ShellContent Route="unlock" ContentTemplate="{DataTemplate views:UnlockPage}" />
+
     <!-- Sekme çubuğu yerine Controls/BottomNav kullanılır. -->
     <TabBar Route="main">
         <ShellContent Route="today" Title="Bugün" ContentTemplate="{DataTemplate views:TodayPage}" />

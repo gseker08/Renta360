@@ -8,12 +8,16 @@ using Renta360.Mobile.Services;
 namespace Renta360.Mobile.ViewModels;
 
 /// <summary>Teslim sihirbazı: kimlik → 9 açı fotoğraf ve mevcut hasarlar → km ve yakıt → imza ve teslim.</summary>
-public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
+public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRecipient<DamagesChangedMessage>
 {
     private readonly PhotoService _photos;
     private int _id;
 
-    public DeliveryViewModel(ApiClient api, IDialogService dialogs, PhotoService photos) : base(api, dialogs) => _photos = photos;
+    public DeliveryViewModel(ApiClient api, IDialogService dialogs, PhotoService photos) : base(api, dialogs)
+    {
+        _photos = photos;
+        WeakReferenceMessenger.Default.Register(this);
+    }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsStep4), nameof(StepText), nameof(StepTitle), nameof(PrimaryText))]
     private int _step = 1;
@@ -34,7 +38,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
     /// <summary>Alt düğme o adımda sıradaki işi söyler.</summary>
     public string PrimaryText => Step switch
     {
-        1 => "Fotoğraflara geç",
+        1 => RequireDocuments && NextDocument is { } d ? $"{DocumentAccusative(d.Type)} çek" : "Fotoğraflara geç",
         2 => NextSlot is { } s ? $"{s.Name} fotoğrafını çek" : "Km ve yakıta geç",
         3 => "İmzaya geç",
         _ => "Teslimi tamamla",
@@ -43,11 +47,24 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
     private PhotoSlot? NextSlot => Slots.FirstOrDefault(s => s.IsMissing);
     public string NextSlotText => NextSlot?.Name ?? "Km ve yakıt";
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(LicenseText), nameof(LicenseWarning))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(LicenseText), nameof(LicenseBadge), nameof(LicenseWarning))]
     private RentalDetailDto? _detail;
 
-    [ObservableProperty] private bool _identityChecked;
-    [ObservableProperty] private bool _licenseChecked;
+    [ObservableProperty] private bool _originalsChecked;
+
+    /// <summary>İşletme ayarı: kapalıysa belge fotoğrafı çekilmeden devam edilebilir.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryText))] private bool _requireDocuments = true;
+
+    public IReadOnlyList<DocumentSlot> Documents { get; } = Enum.GetValues<DocumentType>().Select(t => new DocumentSlot(t)).ToList();
+    private DocumentSlot? NextDocument => Documents.FirstOrDefault(d => !d.IsDone);
+    public string DocumentProgress => $"{Documents.Count(d => d.IsDone)} / {Documents.Count}";
+
+    private static string DocumentAccusative(DocumentType type) => type switch
+    {
+        DocumentType.IdentityFront => "Kimlik önünü",
+        DocumentType.LicenseFront => "Ehliyet önünü",
+        _ => "Ehliyet arkasını",
+    };
 
     public ObservableCollection<PhotoSlot> Slots { get; } = new(Enum.GetValues<PhotoAngle>().Select(a => new PhotoSlot(a)));
     public ObservableCollection<DamageDto> ExistingDamages { get; } = new();
@@ -68,11 +85,16 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
         {
             var c = Detail?.Customer;
             if (c is null) return "";
-            if (c.DriverLicenseDate is null) return $"Ehliyet: {c.DriverLicenseNumber ?? "kayıtlı değil"}";
-            var years = (int)((DateTime.Today - c.DriverLicenseDate.Value).TotalDays / 365.25);
-            return $"Ehliyet: {c.DriverLicenseNumber} · {years} yıllık";
+            var identity = c.IdentityNumber is { Length: > 6 } n ? $"T.C. {n[..3]}{new string('•', n.Length - 6)}{n[^3..]}" : "T.C. kayıtlı değil";
+            var license = c.DriverLicenseNumber is null ? "ehliyet kayıtlı değil"
+                : c.DriverLicenseDate is { } d ? $"ehliyet {c.DriverLicenseNumber}, {d.Year}" : $"ehliyet {c.DriverLicenseNumber}";
+            return $"{identity}, {license}";
         }
     }
+
+    public string? LicenseBadge => Detail?.Customer.DriverLicenseDate is { } d
+        ? (DateTime.Today - d).TotalDays < 365 ? "Ehliyet 1 yıldan yeni" : $"Ehliyet {(int)((DateTime.Today - d).TotalDays / 365.25)} yıllık"
+        : null;
 
     public bool LicenseWarning => Detail?.Customer.DriverLicenseDate is { } d && (DateTime.Today - d).TotalDays < 365 * 2;
 
@@ -97,11 +119,28 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
             HasSignature = Detail.HasSignature;
             foreach (var p in Detail.Photos.Where(p => p.Stage == InspectionStage.Pickup))
                 Slots.First(s => s.Angle == p.Angle).PhotoUrl = Api.AbsoluteUrl(p.Url);
-            var vehicle = await Api.GetVehicleAsync(Detail.Vehicle.Id);
-            ExistingDamages.Clear();
-            foreach (var d in vehicle.OpenDamages) ExistingDamages.Add(d);
+            foreach (var d in Detail.Documents)
+            {
+                var slot = Documents.First(s => s.Type == d.Type);
+                slot.ImageUrl = Api.AbsoluteUrl(d.Url);
+                slot.TakenAt = d.TakenAt;
+            }
+            RequireDocuments = (await Api.GetCompanySettingsAsync()).RequireDocumentPhotos;
+            await LoadDamagesAsync();
             UpdateProgress();
         });
+    }
+
+    private async Task LoadDamagesAsync()
+    {
+        var vehicle = await Api.GetVehicleAsync(Detail!.Vehicle.Id);
+        ExistingDamages.Clear();
+        foreach (var d in vehicle.OpenDamages) ExistingDamages.Add(d);
+    }
+
+    public void Receive(DamagesChangedMessage message)
+    {
+        if (message.RentalId == _id) _ = RunAsync(LoadDamagesAsync, showBusy: false);
     }
 
     private void UpdateProgress()
@@ -112,12 +151,39 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
         InspectionHelpers.MarkNext(Slots);
         OnPropertyChanged(nameof(PrimaryText));
         OnPropertyChanged(nameof(NextSlotText));
+        OnPropertyChanged(nameof(DocumentProgress));
+    }
+
+    [RelayCommand]
+    private async Task CaptureDocumentAsync(DocumentSlot slot)
+    {
+        if (slot.IsUploading) return;
+        await RunAsync(async () =>
+        {
+            var file = await _photos.CaptureAsync();
+            if (file is null) return;
+            slot.IsUploading = true;
+            try
+            {
+                await using var stream = await file.OpenReadAsync();
+                var type = string.IsNullOrWhiteSpace(file.ContentType) ? "image/jpeg" : file.ContentType;
+                var saved = await Api.UploadDocumentAsync(_id, slot.Type, stream, type, DateTime.Now);
+                slot.ImageUrl = Api.AbsoluteUrl(saved.Url);
+                slot.TakenAt = saved.TakenAt;
+            }
+            finally
+            {
+                slot.IsUploading = false;
+            }
+            UpdateProgress();
+        }, showBusy: false);
     }
 
     [RelayCommand]
     private async Task PrimaryAsync()
     {
-        if (Step == 2 && NextSlot is { } slot) await CaptureAsync(slot);
+        if (Step == 1 && RequireDocuments && NextDocument is { } document) await CaptureDocumentAsync(document);
+        else if (Step == 2 && NextSlot is { } slot) await CaptureAsync(slot);
         else if (Step == 4) await CompleteAsync();
         else await NextAsync();
     }
@@ -129,7 +195,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
     {
         switch (Step)
         {
-            case 1 when !(IdentityChecked && LicenseChecked):
+            case 1 when !OriginalsChecked:
                 await Dialogs.AlertAsync("Kimlik kontrolü", "Kimlik ve ehliyetin aslını gördüğünüzü onaylayın.");
                 return;
             case 2 when !AllPhotosTaken:
@@ -165,13 +231,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
         var angleName = await Dialogs.ActionSheetAsync("Hasar hangi açıda?", Slots.Select(s => s.Name).ToArray());
         if (angleName is null) return;
         var slot = Slots.First(s => s.Name == angleName);
-        var description = await Shell.Current.CurrentPage.DisplayPromptAsync("Mevcut hasar", "Kısa açıklama (ör. tampon çizik 4 cm)", "Kaydet", "Vazgeç");
-        if (string.IsNullOrWhiteSpace(description)) return;
-        await RunAsync(async () =>
-        {
-            var damage = await Api.AddDamageAsync(_id, new AddDamageRequest(InspectionStage.Pickup, slot.Angle, description, DamageSeverity.Minor, null));
-            ExistingDamages.Add(damage);
-        });
+        await GoToAsync("damage", DamageViewModel.Query(_id, InspectionStage.Pickup, slot.Angle));
     }
 
     /// <summary>Sayfadaki imza alanından gelen PNG'yi yükler.</summary>
@@ -192,7 +252,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
             return;
         }
         RentalDetailDto? delivered = null;
-        var ok = await RunAsync(async () => delivered = await Api.DeliverAsync(_id, new DeliverRequest(PickupMileage, PickupFuel, KabisReported)));
+        var ok = await RunAsync(async () => delivered = await Api.DeliverAsync(_id, new DeliverRequest(PickupMileage, PickupFuel, KabisReported, OriginalsChecked)));
         if (!ok || delivered is null) return;
         WeakReferenceMessenger.Default.Send(new RentalChangedMessage(_id));
 
@@ -210,4 +270,20 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable
         }
         await Shell.Current.GoToAsync("..");
     }
+}
+
+/// <summary>Teslimin ilk adımındaki belge fotoğrafı.</summary>
+public partial class DocumentSlot : ObservableObject
+{
+    public DocumentSlot(DocumentType type) => Type = type;
+
+    public DocumentType Type { get; }
+    public string Name => Type.GetDisplayName();
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsDone), nameof(StatusText))] private string? _imageUrl;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText))] private DateTime? _takenAt;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText))] private bool _isUploading;
+
+    public bool IsDone => ImageUrl is not null;
+    public string StatusText => IsUploading ? "Yükleniyor" : IsDone ? $"{TakenAt:HH:mm}" : "Çekilmedi";
 }

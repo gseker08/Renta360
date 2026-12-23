@@ -19,6 +19,8 @@ internal static class InspectionHelpers
             var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "image/jpeg" : file.ContentType;
             var photo = await api.UploadPhotoAsync(rentalId, stage, slot.Angle, stream, contentType, DateTime.Now, location);
             slot.PhotoUrl = api.AbsoluteUrl(photo.Url);
+            slot.TakenAt = photo.TakenAt;
+            slot.IsNoDifference = false;
             return photo;
         }
         finally

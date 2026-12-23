@@ -88,20 +88,26 @@ public class ApiTests : IClassFixture<ApiFactory>
         Assert.Equal(VehicleCategory.Suv, rental.Summary.VehicleCategory);
         Assert.Equal("Kırmızı", rental.Summary.VehicleColor);
 
-        var early = await client.PostAsJsonAsync($"/api/rentals/{id}/deliver", new DeliverRequest(5000, FuelLevel.Full, true), Json);
+        var early = await client.PostAsJsonAsync($"/api/rentals/{id}/deliver", new DeliverRequest(5000, FuelLevel.Full, true, DocumentsChecked: true), Json);
         Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
 
         foreach (var angle in Enum.GetValues<PhotoAngle>())
             (await UploadPhoto(client, id, InspectionStage.Pickup, angle)).EnsureSuccessStatusCode();
+        foreach (var type in Enum.GetValues<DocumentType>())
+            (await client.PostAsync($"/api/rentals/{id}/documents", new MultipartFormDataContent { { new StringContent(type.ToString()), "type" }, { Image(), "file", "d.jpg" } })).EnsureSuccessStatusCode();
         var png = new ByteArrayContent(TestImages.Png);
         png.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         var sig = new MultipartFormDataContent { { png, "file", "sig.png" } };
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/api/rentals/{id}/signature", sig)).StatusCode);
 
-        var delivered = await (await client.PostAsJsonAsync($"/api/rentals/{id}/deliver", new DeliverRequest(5000, FuelLevel.Full, true), Json))
+        var delivered = await (await client.PostAsJsonAsync($"/api/rentals/{id}/deliver", new DeliverRequest(5000, FuelLevel.Full, true, DocumentsChecked: true), Json))
             .Content.ReadFromJsonAsync<RentalDetailDto>(Json);
         Assert.Equal(RentalStatus.Active, delivered!.Summary.Status);
         Assert.True(delivered.HasSignature);
+        Assert.Equal("Yönetici", delivered.DocumentsCheckedBy);
+        var signedContract = await client.GetByteArrayAsync($"/api/rentals/{id}/contract.pdf");
+        Assert.True(signedContract.Length > 1000);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/rentals/{id}/return.pdf")).StatusCode);
 
         // İmzalı fotoğraf bağlantısı token olmadan açılır, imza bozulunca açılmaz.
         var anon = _factory.CreateClient();
@@ -128,13 +134,54 @@ public class ApiTests : IClassFixture<ApiFactory>
         var pay = await client.PostAsJsonAsync($"/api/rentals/{id}/payments", new AddPaymentRequest(2500, PaymentMethod.CreditCard, PaymentType.Rental, null), Json);
         pay.EnsureSuccessStatusCode();
 
-        var pdf = await client.GetAsync($"/api/rentals/{id}/contract.pdf");
-        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
-        Assert.True((await pdf.Content.ReadAsByteArrayAsync()).Length > 1000);
+        // İmzalı sözleşme teslimde donar: iade, ödeme ve ayar değişikliği belgeyi değiştirmez.
+        Assert.Equal(signedContract, await client.GetByteArrayAsync($"/api/rentals/{id}/contract.pdf"));
+        var report = await client.GetAsync($"/api/rentals/{id}/return.pdf");
+        Assert.Equal("application/pdf", report.Content.Headers.ContentType!.MediaType);
+        Assert.True((await report.Content.ReadAsByteArrayAsync()).Length > 1000);
+        Assert.Equal(ChargeType.Other, Assert.Single(returned.Charges).Type);
 
         var detail = await client.GetFromJsonAsync<CustomerDetailDto>($"/api/customers/{customer.Id}", Json);
         Assert.Equal(2500, detail!.TotalPaid);
         Assert.Equal(1, detail.Risk.Damages);
+    }
+
+    [Fact]
+    public async Task Refresh_token_works_once_and_ends_with_logout()
+    {
+        var client = _factory.CreateClient();
+        async Task<LoginResponse> Read(HttpResponseMessage r) => (await r.Content.ReadFromJsonAsync<LoginResponse>(Json))!;
+        Task<HttpResponseMessage> Refresh(string? token) => client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(token!), Json);
+
+        var login = await Read(await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("admin@test.local", "Test123!"), Json));
+        var refreshed = await Read(await Refresh(login.RefreshToken));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", refreshed.Token);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(login.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh("uydurma")).StatusCode);
+        await client.PostAsJsonAsync("/api/auth/logout", new RefreshRequest(refreshed.RefreshToken!), Json);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(refreshed.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Company_settings_are_saved_and_validated()
+    {
+        var client = await LoginAsync();
+        var settings = (await client.GetFromJsonAsync<CompanySettingsDto>("/api/settings/company", Json))!;
+        Assert.NotEmpty(settings.Terms);
+
+        settings.Name = "Kadıköy Oto";
+        settings.Terms = new() { "Birinci\nmadde", " ", "İkinci madde" };
+        settings.AlertDays = 45;
+        (await client.PutAsJsonAsync("/api/settings/company", settings, Json)).EnsureSuccessStatusCode();
+        var saved = (await client.GetFromJsonAsync<CompanySettingsDto>("/api/settings/company", Json))!;
+        Assert.Equal("Kadıköy Oto", saved.Name);
+        Assert.Equal(new[] { "Birinci madde", "İkinci madde" }, saved.Terms);
+        Assert.Equal(45, saved.AlertDays);
+
+        settings.Name = "";
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/settings/company", settings, Json)).StatusCode);
     }
 
     [Fact]

@@ -16,6 +16,8 @@
 	<string>Teslim ve iade sırasında aracın fotoğraflarını çekmek için kamera gerekir.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Fotoğraflara teslim/iade konumunu eklemek için konum kullanılır.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Uygulama kilidini yüzünüzle açmak için kullanılır.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Çekilen fotoğrafları kaydetmek için gereklidir.</string>
 	<key>NSAppTransportSecurity</key>

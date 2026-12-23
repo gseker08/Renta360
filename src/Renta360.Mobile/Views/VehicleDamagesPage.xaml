@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
+             x:Class="Renta360.Mobile.Views.VehicleDamagesPage"
+             x:DataType="vm:VehicleDamagesViewModel"
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,14">
+            <ctl:PageHeader Title="Hasar geçmişi" Subtitle="{Binding Subtitle}">
+                <ctl:PlateView Text="{Binding Detail.Vehicle.Plate}" />
+            </ctl:PageHeader>
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,14,16,24" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Açık hasarlar" Style="{StaticResource H2}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Open}" Spacing="10">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Açık hasar yok." Style="{StaticResource Muted}" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:VehicleDamageItem">
+                                    <Grid ColumnDefinitions="76,*,Auto" ColumnSpacing="12" MinimumHeightRequest="60">
+                                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="#C4CDE4" HeightRequest="56" VerticalOptions="Center">
+                                            <Grid>
+                                                <ctl:CarView WidthRequest="68" HeightRequest="25" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoPhoto}"
+                                                             Category="{Binding Source={x:Reference Root}, Path=BindingContext.Detail.Vehicle.Category}" ColorName="{Binding Source={x:Reference Root}, Path=BindingContext.Detail.Vehicle.Color}" />
+                                                <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
+                                            </Grid>
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding Damage.Description}" FontFamily="{StaticResource Bold}" />
+                                            <Label Text="{Binding Damage.Angle, Converter={StaticResource EnumDisplay}}" Style="{StaticResource Muted}" FontSize="12" />
+                                            <Label Text="{Binding Note}" Style="{StaticResource Muted}" FontSize="12" />
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="2" Text="Onarıldı" Style="{StaticResource TintButton}" MinimumHeightRequest="44" VerticalOptions="Center" IsVisible="{Binding CanRepair}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.RepairCommand}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Onarılanlar" Style="{StaticResource H2}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Repaired}" Spacing="10">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Onarılmış hasar yok." Style="{StaticResource Muted}" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:VehicleDamageItem">
+                                    <Grid ColumnDefinitions="76,*,Auto" ColumnSpacing="12" MinimumHeightRequest="60">
+                                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="#C4CDE4" HeightRequest="56" VerticalOptions="Center">
+                                            <Grid>
+                                                <ctl:CarView WidthRequest="68" HeightRequest="25" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="{Binding HasNoPhoto}"
+                                                             Category="{Binding Source={x:Reference Root}, Path=BindingContext.Detail.Vehicle.Category}" ColorName="{Binding Source={x:Reference Root}, Path=BindingContext.Detail.Vehicle.Color}" />
+                                                <Image Source="{Binding PhotoUrl}" Aspect="AspectFill" />
+                                            </Grid>
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding Damage.Description}" FontFamily="{StaticResource Bold}" />
+                                            <Label Text="{Binding Damage.Angle, Converter={StaticResource EnumDisplay}}" Style="{StaticResource Muted}" FontSize="12" />
+                                            <Label Text="{Binding Note}" Style="{StaticResource Muted}" FontSize="12" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="2" Style="{StaticResource Badge}" BackgroundColor="{StaticResource SuccessBg}">
+                                            <Label Text="Kapandı" TextColor="{StaticResource SuccessDark}" Style="{StaticResource BadgeText}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Label Text="Açık hasarlar yeni sözleşmelere kendiliğinden yazılır. Onarılanlar yazılmaz ama geçmişte kalır." Style="{StaticResource Muted}" />
+            </VerticalStackLayout>
+        </ScrollView>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" HorizontalOptions="Center" />
+    </Grid>
+</ContentPage>

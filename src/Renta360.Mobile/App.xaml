@@ -12,6 +12,7 @@
             <conv:EnumDisplayConverter x:Key="EnumDisplay" />
             <conv:StatusColorConverter x:Key="StatusColor" />
             <conv:MoneyConverter x:Key="Money" />
+            <conv:RentTotalConverter x:Key="RentTotal" />
             <conv:PositiveConverter x:Key="Positive" />
             <conv:NullableDateConverter x:Key="NullableDate" />
             <conv:OverdueConverter x:Key="Overdue" />

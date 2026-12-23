@@ -9,11 +9,15 @@ public partial class SettingsViewModel : BaseViewModel
 {
     private readonly AuthService _auth;
     private readonly AppSettings _settings;
+    private readonly BiometricService _biometric;
+    private bool _changingLock;
 
-    public SettingsViewModel(ApiClient api, IDialogService dialogs, AuthService auth, AppSettings settings) : base(api, dialogs)
+    public SettingsViewModel(ApiClient api, IDialogService dialogs, AuthService auth, AppSettings settings, BiometricService biometric) : base(api, dialogs)
     {
         _auth = auth;
         _settings = settings;
+        _biometric = biometric;
+        _isLockEnabled = biometric.IsEnabled;
         ServerUrl = settings.ApiBaseUrl;
     }
 
@@ -25,6 +29,9 @@ public partial class SettingsViewModel : BaseViewModel
     public bool IsAdmin => _auth.IsAdmin;
 
     [ObservableProperty] private string _serverUrl;
+
+    /// <summary>Açılışta parmak izi veya yüz istensin mi?</summary>
+    [ObservableProperty] private bool _isLockEnabled;
     [ObservableProperty] private bool _isServerOpen;
     [ObservableProperty] private string _usersText = "Hesaplar ve roller";
 
@@ -39,6 +46,29 @@ public partial class SettingsViewModel : BaseViewModel
         }
         catch (ApiException) { }
     }
+
+    partial void OnIsLockEnabledChanged(bool value)
+    {
+        if (!_changingLock) _ = ChangeLockAsync(value);
+    }
+
+    private async Task ChangeLockAsync(bool enable)
+    {
+        // Açarken bir kez doğrulanır; çalışmayan bir kilit açılmaz.
+        var error = enable ? await _biometric.UnlockAsync("Kilidi etkinleştir") : null;
+        if (error is null)
+        {
+            _biometric.IsEnabled = enable;
+            return;
+        }
+        _changingLock = true;
+        IsLockEnabled = false;
+        _changingLock = false;
+        await Dialogs.AlertAsync("Parmak izi veya yüz", error);
+    }
+
+    [RelayCommand]
+    private Task OpenCompanyAsync() => GoToAsync("company");
 
     [RelayCommand]
     private void ToggleServer() => IsServerOpen = !IsServerOpen;
@@ -61,7 +91,7 @@ public partial class SettingsViewModel : BaseViewModel
     private async Task LogoutAsync()
     {
         if (!await Dialogs.ConfirmAsync("Çıkış", "Oturumu kapatmak istiyor musunuz?", "Çıkış yap")) return;
-        _auth.Logout();
+        await Api.LogoutAsync();
         await Shell.Current.GoToAsync("//login");
     }
 }

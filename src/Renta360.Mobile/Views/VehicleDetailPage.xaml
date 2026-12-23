@@ -94,7 +94,10 @@
 
                     <Border Style="{StaticResource Card}" Margin="16,0">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="Açık hasarlar" Style="{StaticResource H2}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="Açık hasarlar" Style="{StaticResource H2}" VerticalOptions="Center" />
+                                <Button Grid.Column="1" Text="Geçmiş" Style="{StaticResource LinkButton}" Command="{Binding OpenDamagesCommand}" />
+                            </Grid>
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.OpenDamages}" Spacing="8">
                                 <BindableLayout.EmptyView>
                                     <Label Text="Kayıtlı hasar yok." Style="{StaticResource Muted}" />

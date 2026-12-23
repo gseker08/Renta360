@@ -20,12 +20,30 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDeliver), nameof(CanReturn), nameof(CanCancel), nameof(StatusText),
         nameof(IsReservedOrLater), nameof(IsActiveOrLater), nameof(IsCompleted), nameof(KabisText), nameof(HasBalance), nameof(HasAction),
-        nameof(PaidRatio), nameof(VehicleText), nameof(DepositText), nameof(DurationText))]
+        nameof(PaidRatio), nameof(VehicleText), nameof(DepositText), nameof(DurationText), nameof(CanEdit), nameof(CanExtend), nameof(CanMarkKabis), nameof(HasExtensions), nameof(DocumentsText))]
     private RentalDetailDto? _detail;
 
     public bool CanDeliver => Detail?.Summary.Status == RentalStatus.Reserved;
     public bool CanReturn => Detail?.Summary.Status == RentalStatus.Active;
     public bool CanCancel => Detail?.Summary.Status == RentalStatus.Reserved && _auth.IsAdminOrOffice;
+    public bool CanEdit => CanDeliver && _auth.IsAdminOrOffice;
+    public bool CanExtend => CanReturn && _auth.IsAdminOrOffice;
+    public bool HasExtensions => Detail?.Extensions.Count > 0;
+
+    /// <summary>Sıradaki yapılmamış KABİS bildirimi.</summary>
+    private InspectionStage? PendingKabis => Detail switch
+    {
+        null => null,
+        { KabisPickupReported: false, Summary.Status: RentalStatus.Active or RentalStatus.Completed } => InspectionStage.Pickup,
+        { KabisReturnReported: false, Summary.Status: RentalStatus.Completed } => InspectionStage.Return,
+        _ => null,
+    };
+    public bool CanMarkKabis => PendingKabis is not null;
+
+    public string DocumentsText => Detail?.DocumentsCheckedAt is { } at
+        ? $"Kimlik ve ehliyetin aslı görüldü: {at:dd.MM.yyyy HH:mm}{(Detail.DocumentsCheckedBy is { } by ? $", {by}" : "")}"
+        : "Kimlik kontrolü kaydı yok";
+
     public bool IsReservedOrLater => Detail is not null && Detail.Summary.Status != RentalStatus.Cancelled;
     public bool IsActiveOrLater => Detail?.Summary.Status is RentalStatus.Active or RentalStatus.Completed;
     public bool IsCompleted => Detail?.Summary.Status == RentalStatus.Completed;
@@ -67,9 +85,34 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
         {
             var d = await Api.GetRentalAsync(_id);
             // Fotoğraf adresleri sunucuda göreli; Image için mutlak adrese çevir.
-            Detail = d with { Photos = d.Photos.Select(p => p with { Url = Api.AbsoluteUrl(p.Url) }).ToList() };
+            Detail = d with { Photos = d.Photos.Select(p => p with { Url = Api.AbsoluteUrl(p.Url) }).ToList(),
+                Documents = d.Documents.Select(x => x with { Url = Api.AbsoluteUrl(x.Url) }).ToList() };
             Title = Detail.Summary.ContractNumber;
         });
+    }
+
+    [RelayCommand]
+    private Task EditAsync() => GoToAsync("rentaledit", new Dictionary<string, object> { ["id"] = _id });
+
+    [RelayCommand]
+    private Task ExtendAsync() => GoToAsync("extend", new Dictionary<string, object> { ["id"] = _id });
+
+    [RelayCommand]
+    private async Task MarkKabisAsync()
+    {
+        if (PendingKabis is not { } stage) return;
+        if (await RunAsync(() => Api.MarkKabisAsync(_id, stage))) await LoadAsync();
+    }
+
+    /// <summary>Yanlış girilen ödemeyi nedeniyle iptal eder; kayıt listede üstü çizili kalır.</summary>
+    [RelayCommand]
+    private async Task VoidPaymentAsync(PaymentDto payment)
+    {
+        if (!_auth.IsAdminOrOffice || payment.VoidedAt is not null || payment.Method == PaymentMethod.DepositOffset) return;
+        var reason = await Shell.Current.CurrentPage.DisplayPromptAsync("Ödemeyi iptal et",
+            $"{payment.Type.GetDisplayName()}, {Converters.MoneyConverter.Format(payment.Amount)}. Kayıt silinmez, hesaptan çıkar. İptal nedeni:", "İptal et", "Vazgeç", maxLength: 300);
+        if (string.IsNullOrWhiteSpace(reason)) return;
+        if (await RunAsync(() => Api.VoidPaymentAsync(_id, payment.Id, reason))) WeakReferenceMessenger.Default.Send(new RentalChangedMessage(_id));
     }
 
     [RelayCommand]
@@ -93,11 +136,13 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
     private async Task CancelAsync()
     {
         if (!await Dialogs.ConfirmAsync("Rezervasyonu iptal et", "Bu rezervasyon iptal edilsin mi?", "İptal et", "Vazgeç")) return;
-        await RunAsync(async () =>
-        {
-            Detail = await Api.CancelAsync(_id);
-            WeakReferenceMessenger.Default.Send(new RentalChangedMessage(_id));
-        });
+        RentalDetailDto? cancelled = null;
+        await RunAsync(async () => cancelled = await Api.CancelAsync(_id));
+        if (cancelled is null) return;
+        WeakReferenceMessenger.Default.Send(new RentalChangedMessage(_id));
+        var held = cancelled.DepositHeld + cancelled.PaidAmount;
+        if (held > 0 && await Dialogs.ConfirmAsync("Müşteriye iade", $"Bu rezervasyon için {Converters.MoneyConverter.Format(held)} alınmış. İadesini şimdi girmek ister misiniz?", "İadeyi gir", "Daha sonra"))
+            await AddPaymentAsync();
     }
 
     [RelayCommand]
@@ -112,6 +157,24 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
                 Title = $"Kira sözleşmesi {Detail.Summary.ContractNumber}",
                 File = new ShareFile(path, "application/pdf"),
             });
+        });
+    }
+
+    /// <summary>Sözleşmeyi telefondaki PDF görüntüleyicide açar.</summary>
+    [RelayCommand]
+    private Task PreviewContractAsync() => OpenPdfAsync("Kira sözleşmesi", n => Api.DownloadContractAsync(_id, n));
+
+    [RelayCommand]
+    private Task PreviewReturnReportAsync() => OpenPdfAsync("İade belgesi", n => Api.DownloadReturnReportAsync(_id, n));
+
+    private async Task OpenPdfAsync(string title, Func<string, Task<string>> download)
+    {
+        if (Detail is null) return;
+        await RunAsync(async () =>
+        {
+            var path = await download(Detail.Summary.ContractNumber);
+            var opened = await Launcher.Default.OpenAsync(new OpenFileRequest(title, new ReadOnlyFile(path, "application/pdf")));
+            if (!opened) throw new ApiException("Bu cihazda PDF açacak bir uygulama yok. Belgeyi Paylaş ile gönderebilirsiniz.");
         });
     }
 

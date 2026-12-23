@@ -82,7 +82,10 @@ public partial class VehicleDetailViewModel : BaseViewModel, IQueryAttributable
     private Task EditAsync() => GoToAsync("vehicleedit", new Dictionary<string, object> { ["id"] = _id });
 
     [RelayCommand]
-    private Task RentAsync() => GoToAsync("newrental");
+    private Task OpenDamagesAsync() => GoToAsync("vehicledamages", new Dictionary<string, object> { ["id"] = _id });
+
+    [RelayCommand]
+    private Task RentAsync() => GoToAsync("newrental", new Dictionary<string, object> { ["vehicleId"] = _id });
 
     [RelayCommand]
     private Task OpenRentalAsync(RentalSummaryDto r) => GoToAsync("rental", new Dictionary<string, object> { ["id"] = r.Id });

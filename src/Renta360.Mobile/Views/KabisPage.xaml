@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
+             x:Class="Renta360.Mobile.Views.KabisPage"
+             x:DataType="vm:KabisViewModel"
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,14">
+            <ctl:PageHeader Title="KABİS bildirimleri" Subtitle="{Binding Subtitle}" />
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,14,16,24" Spacing="12">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:KabisItem">
+                            <Border Style="{StaticResource Card}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="10">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <ctl:PlateView Text="{Binding Reminder.Plate}" />
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding Reminder.CustomerName}" FontFamily="{StaticResource Bold}" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding EventText}" Style="{StaticResource Muted}" FontSize="12" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="2" Style="{StaticResource Badge}" BackgroundColor="{Binding BadgeColor}">
+                                            <Label Text="{Binding BadgeText}" TextColor="{Binding BadgeTextColor}" Style="{StaticResource BadgeText}" />
+                                        </Border>
+                                    </Grid>
+                                    <Button Text="Bildirildi olarak işaretle" ImageSource="ic_check_deep.png" ContentLayout="Left,8" Style="{StaticResource TintButton}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.MarkCommand}" CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Label Text="Bildirimi KABİS'te yaptıktan sonra burada işaretleyin." Style="{StaticResource Muted}" />
+            </VerticalStackLayout>
+        </ScrollView>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" HorizontalOptions="Center" />
+    </Grid>
+</ContentPage>

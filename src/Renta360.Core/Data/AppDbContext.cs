@@ -19,6 +19,11 @@ public class AppDbContext : DbContext
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<RentalPhoto> RentalPhotos => Set<RentalPhoto>();
     public DbSet<DamageRecord> Damages => Set<DamageRecord>();
+    public DbSet<RentalCharge> RentalCharges => Set<RentalCharge>();
+    public DbSet<RentalExtension> RentalExtensions => Set<RentalExtension>();
+    public DbSet<RentalDocument> RentalDocuments => Set<RentalDocument>();
+    public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -77,6 +82,33 @@ public class AppDbContext : DbContext
         {
             e.HasOne(x => x.Vehicle).WithMany(v => v.Damages).HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Rental).WithMany(r => r.Damages).HasForeignKey(x => x.RentalId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<RentalCharge>(e =>
+        {
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.HasOne(x => x.Rental).WithMany(r => r.Charges).HasForeignKey(x => x.RentalId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<RentalExtension>(e =>
+        {
+            e.Property(x => x.AddedAmount).HasPrecision(18, 2);
+            e.HasOne(x => x.Rental).WithMany(r => r.Extensions).HasForeignKey(x => x.RentalId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<RentalDocument>(e =>
+        {
+            e.HasIndex(x => new { x.RentalId, x.Type }).IsUnique();
+            e.HasOne(x => x.Rental).WithMany(r => r.Documents).HasForeignKey(x => x.RentalId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<CompanySettings>(e => e.Property(x => x.Id).ValueGeneratedNever());
+
+        b.Entity<RefreshToken>(e =>
+        {
+            e.Property(x => x.TokenHash).HasMaxLength(64);
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // SQLite decimal üzerinde sıralama/toplama yapamadığı için decimal'leri double olarak saklıyoruz.

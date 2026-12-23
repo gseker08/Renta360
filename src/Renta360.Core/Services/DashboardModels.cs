@@ -18,6 +18,7 @@ public class DashboardSnapshot
     public List<Rental> TodayReturns { get; set; } = new();
     public List<Rental> OverdueRentals { get; set; } = new();
     public List<ExpiryAlert> ExpiryAlerts { get; set; } = new();
+    public List<KabisReminderDto> KabisReminders { get; set; } = new();
 
     public int OccupancyPercent => TotalVehicles == 0 ? 0 : (int)Math.Round(100.0 * RentedVehicles / TotalVehicles);
 }

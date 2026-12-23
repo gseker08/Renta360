@@ -52,7 +52,9 @@ public enum PaymentMethod
 {
     [Display(Name = "Nakit")] Cash = 1,
     [Display(Name = "Kredi Kartı")] CreditCard = 2,
-    [Display(Name = "Havale / EFT")] BankTransfer = 3
+    [Display(Name = "Havale / EFT")] BankTransfer = 3,
+    /// <summary>Tutulan depozitonun borca sayılması. Yalnızca iadede, sistem tarafından yazılır.</summary>
+    [Display(Name = "Depozitodan mahsup")] DepositOffset = 4
 }
 
 public enum PaymentType
@@ -60,7 +62,25 @@ public enum PaymentType
     [Display(Name = "Kira Ödemesi")] Rental = 1,
     [Display(Name = "Depozito")] Deposit = 2,
     [Display(Name = "Depozito İadesi")] DepositRefund = 3,
-    [Display(Name = "Ek Ücret")] ExtraCharge = 4
+    [Display(Name = "Ek Ücret")] ExtraCharge = 4,
+    [Display(Name = "Kira İadesi")] RentalRefund = 5
+}
+
+public enum ChargeType
+{
+    [Display(Name = "Yakıt farkı")] Fuel = 1,
+    [Display(Name = "Temizlik")] Cleaning = 2,
+    [Display(Name = "Hasar")] Damage = 3,
+    [Display(Name = "HGS / OGS")] Toll = 4,
+    [Display(Name = "Diğer")] Other = 5
+}
+
+/// <summary>Teslimde çekilen kimlik ve ehliyet fotoğrafları.</summary>
+public enum DocumentType
+{
+    [Display(Name = "Kimlik ön")] IdentityFront = 1,
+    [Display(Name = "Ehliyet ön")] LicenseFront = 2,
+    [Display(Name = "Ehliyet arka")] LicenseBack = 3
 }
 
 public enum FuelLevel

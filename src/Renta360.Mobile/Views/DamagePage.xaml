@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
+             x:Class="Renta360.Mobile.Views.DamagePage"
+             x:DataType="vm:DamageViewModel"
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,14">
+            <ctl:PageHeader Title="Hasar kaydı" Subtitle="{Binding Subtitle}">
+                <ctl:PlateView Text="{Binding Plate}" />
+            </ctl:PageHeader>
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,14,16,24" Spacing="12">
+                <Grid IsVisible="{Binding HasPhoto}">
+                    <ctl:MarkPhotoView Url="{Binding PhotoUrl}" Mark="{Binding Mark}" SemanticProperties.Description="Hasarın yerini işaretlemek için fotoğrafa dokunun" />
+                    <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource Ink}" Margin="10" VerticalOptions="Start" HorizontalOptions="Start" InputTransparent="True">
+                        <Label Text="{Binding PhotoLabel}" TextColor="White" Style="{StaticResource BadgeText}" />
+                    </Border>
+                </Grid>
+                <Label Text="Hasarın yerine dokunun. İşaret, belgelerde fotoğrafla birlikte görünür." Style="{StaticResource Muted}" IsVisible="{Binding HasPhoto}" />
+                <Label Text="Bu açının fotoğrafı henüz çekilmedi. Hasarın yerini işaretlemek için önce fotoğrafı çekin." Style="{StaticResource Muted}" IsVisible="{Binding HasPhoto, Converter={StaticResource Not}}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Derece" Style="{StaticResource H2}" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding Severities}" Wrap="Wrap" Margin="0,0,-6,-6">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SeverityOption">
+                                    <Button Text="{Binding Title}" Style="{StaticResource ChipButton}" Margin="0,0,6,6" FlexLayout.Grow="1" Padding="8,0" Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectSeverityCommand}" CommandParameter="{Binding .}">
+                                        <Button.BackgroundColor>
+                                            <MultiBinding Converter="{StaticResource SelectedBg}" ConverterParameter="tint">
+                                                <Binding Path="." />
+                                                <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedSeverity" />
+                                            </MultiBinding>
+                                        </Button.BackgroundColor>
+                                        <Button.TextColor>
+                                            <MultiBinding Converter="{StaticResource SelectedText}">
+                                                <Binding Path="." />
+                                                <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedSeverity" />
+                                            </MultiBinding>
+                                        </Button.TextColor>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <VerticalStackLayout>
+                            <Label Text="Açıklama" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                <Entry Text="{Binding Description}" Placeholder="Ör. sol arka kapıda göçük, 8 cm" MaxLength="500" SemanticProperties.Description="Açıklama" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasDamages}">
+                    <VerticalStackLayout Spacing="8">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Damages}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DamageItem">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" MinimumHeightRequest="48">
+                                        <VerticalStackLayout VerticalOptions="Center">
+                                            <Label Text="{Binding Damage.Description}" FontFamily="{StaticResource Bold}" />
+                                            <Label Text="{Binding Note}" Style="{StaticResource Muted}" FontSize="12" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{StaticResource WarningBg}" IsVisible="{Binding IsOld}">
+                                            <Label Text="{Binding SeverityText}" TextColor="{StaticResource WarningText}" Style="{StaticResource BadgeText}" />
+                                        </Border>
+                                        <Button Grid.Column="1" Text="Sil" Style="{StaticResource LinkButton}" TextColor="{StaticResource DangerDark}" IsVisible="{Binding CanDelete}" Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteCommand}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+        <Border Grid.Row="2" Style="{StaticResource Footer}">
+            <Grid>
+                <Button Text="Hasarı kaydet" ImageSource="ic_check_ink.png" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+            </Grid>
+        </Border>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" HorizontalOptions="Center" />
+    </Grid>
+</ContentPage>

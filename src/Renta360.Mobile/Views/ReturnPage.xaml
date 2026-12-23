@@ -34,7 +34,7 @@
                     </HorizontalStackLayout>
                 </ScrollView>
             </VerticalStackLayout>
-            <ctl:StepBar Step="{Binding Step}" Total="2" IsVisible="{Binding IsStep2}" />
+            <ctl:StepBar Step="{Binding Step}" Total="3" IsVisible="{Binding IsStep1, Converter={StaticResource Not}}" />
         </VerticalStackLayout>
 
         <!-- 1: Teslim ve iade fotoğraflarının karşılaştırması -->
@@ -43,10 +43,10 @@
                 <Grid SafeAreaEdges="None">
                     <ctl:CompareView HeightRequest="236" Before="{Binding Selected.PickupUrl}" After="{Binding Selected.PhotoUrl}" />
                     <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource Ink}" Margin="12" VerticalOptions="Start" HorizontalOptions="Start" InputTransparent="True">
-                        <Label Text="Teslimde" TextColor="White" Style="{StaticResource BadgeText}" />
+                        <Label Text="{Binding Selected.PickupLabel, FallbackValue=Teslimde}" TextColor="White" Style="{StaticResource BadgeText}" />
                     </Border>
                     <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource Ink}" Margin="12" VerticalOptions="Start" HorizontalOptions="End" InputTransparent="True">
-                        <Label Text="İadede" TextColor="White" Style="{StaticResource BadgeText}" />
+                        <Label Text="{Binding Selected.ReturnLabel, FallbackValue=İadede}" TextColor="White" Style="{StaticResource BadgeText}" />
                     </Border>
                 </Grid>
                 <Border Style="{StaticResource Card}" Margin="16,-28,16,0" Padding="16,14">
@@ -61,6 +61,9 @@
                         <Label Text="Teslimdeki fotoğrafla aynı yerden çekin, sonra çizgiyi kaydırıp farkı arayın." Style="{StaticResource Muted}" />
                         <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource WarningBg}" Padding="12,9" IsVisible="{Binding Selected.DamageText, Converter={StaticResource HasText}}">
                             <Label Text="{Binding Selected.DamageText}" TextColor="{StaticResource WarningText}" FontFamily="{StaticResource SemiBold}" FontSize="13" />
+                        </Border>
+                        <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource SuccessBg}" Padding="12,9" IsVisible="{Binding Selected.IsNoDifference, FallbackValue=False}">
+                            <Label Text="Kontrol edildi, fark yok" TextColor="{StaticResource SuccessDark}" FontFamily="{StaticResource SemiBold}" FontSize="13" />
                         </Border>
                         <Grid ColumnDefinitions="2*,3*" ColumnSpacing="10">
                             <Button Text="Fark yok" Style="{StaticResource TintButton}" Command="{Binding NoDifferenceCommand}" IsEnabled="{Binding Selected.IsDone, FallbackValue=False}" />
@@ -145,6 +148,12 @@
                             </Border>
                         </Grid>
                         <Grid ColumnDefinitions="*,130" ColumnSpacing="10">
+                            <Label Text="HGS / OGS" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                            <Border Grid.Column="1" Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
+                                <Entry Text="{Binding TollCharge}" Keyboard="Numeric" HorizontalTextAlignment="End" SemanticProperties.Description="HGS / OGS" />
+                            </Border>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,130" ColumnSpacing="10">
                             <Label Text="Diğer" Style="{StaticResource Strong}" VerticalOptions="Center" />
                             <Border Grid.Column="1" Style="{StaticResource Field}" BackgroundColor="{StaticResource Background}">
                                 <Entry Text="{Binding OtherCharge}" Keyboard="Numeric" HorizontalTextAlignment="End" SemanticProperties.Description="Diğer" />
@@ -158,6 +167,83 @@
                         <Editor Text="{Binding ReturnNotes}" AutoSize="TextChanges" MinimumHeightRequest="64" />
                     </Border>
                 </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 3: Tahsilat ve depozito -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsStep3}">
+            <VerticalStackLayout Padding="16,14,16,20" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <VerticalStackLayout>
+                                <Label Text="Kalan tutar" Style="{StaticResource Muted}" />
+                                <Label Text="{Binding Balance, Converter={StaticResource Money}}" Style="{StaticResource Figure}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="{Binding Quote.Total, Converter={StaticResource Money}, StringFormat='Toplam {0}'}" Style="{StaticResource Muted}" VerticalOptions="End" Margin="0,0,0,6" />
+                        </Grid>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Lines}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettlementLine">
+                                    <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="34">
+                                        <Label Text="{Binding Title}" Style="{StaticResource Muted}" FontSize="14" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding Amount}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Label Text="{Binding OverpaidText}" TextColor="{StaticResource WarningText}" FontFamily="{StaticResource SemiBold}" FontSize="13" IsVisible="{Binding OverpaidText, Converter={StaticResource HasText}}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasBalance}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Nasıl kapatılsın?" Style="{StaticResource H2}" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding Options}" Wrap="Wrap" Margin="0,0,-6,-6">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettlementOption">
+                                    <Button Text="{Binding Title}" Style="{StaticResource ChipButton}" Margin="0,0,6,6" FlexLayout.Grow="1" Padding="8,0" Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectOptionCommand}" CommandParameter="{Binding .}">
+                                        <Button.BackgroundColor>
+                                            <MultiBinding Converter="{StaticResource SelectedBg}" ConverterParameter="tint">
+                                                <Binding Path="." />
+                                                <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedOption" />
+                                            </MultiBinding>
+                                        </Button.BackgroundColor>
+                                        <Button.TextColor>
+                                            <MultiBinding Converter="{StaticResource SelectedText}">
+                                                <Binding Path="." />
+                                                <Binding Source="{x:Reference Root}" Path="BindingContext.SelectedOption" />
+                                            </MultiBinding>
+                                        </Button.TextColor>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <Label Text="{Binding RemainingText}" Style="{StaticResource Muted}" IsVisible="{Binding RemainingText, Converter={StaticResource HasText}}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasDeposit}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="36">
+                            <Label Text="Tutulan depozito" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding Quote.DepositHeld, Converter={StaticResource Money}}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="36" IsVisible="{Binding HasOffset}">
+                            <Label Text="Borca sayılan" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding DepositOffsetText}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                        </Grid>
+                        <BoxView Style="{StaticResource Separator}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" MinimumHeightRequest="48">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ChangeRefundMethodCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Müşteriye iade" Style="{StaticResource Strong}" />
+                                <Label Text="{Binding RefundText}" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="{Binding DepositRefund, Converter={StaticResource Money}}" Style="{StaticResource Figure}" FontSize="20" VerticalOptions="Center" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
                 <Border Style="{StaticResource Card}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
                         <VerticalStackLayout VerticalOptions="Center">

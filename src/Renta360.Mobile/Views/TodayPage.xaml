@@ -126,6 +126,18 @@
                             </VerticalStackLayout>
                         </Border>
 
+                        <!-- KABİS -->
+                        <Border Style="{StaticResource Card}" Padding="14,12" IsVisible="{Binding HasKabis}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenKabisCommand}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Image Source="ic_link_deep.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding KabisText}" Style="{StaticResource Strong}" VerticalOptions="Center" />
+                                <Image Grid.Column="2" Source="ic_chev_muted.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+
                         <!-- Belge uyarıları -->
                         <VerticalStackLayout Spacing="8" IsVisible="{Binding HasAlerts}" ctl:Motion.Rise="220">
                             <Label Text="Belge uyarıları" Style="{StaticResource H2}" />

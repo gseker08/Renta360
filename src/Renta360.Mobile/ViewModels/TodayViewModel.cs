@@ -38,6 +38,8 @@ public partial class TodayViewModel : BaseViewModel
 
     public bool HasOverdue => Overdue.Count > 0;
     public bool HasAlerts => Alerts.Count > 0;
+    public bool HasKabis => Dashboard?.KabisReminders.Count > 0;
+    public string KabisText => $"{Dashboard?.KabisReminders.Count ?? 0} KABİS bildirimi bekliyor";
     public string Initials => string.Concat((_auth.CurrentUser?.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]));
 
     public string FleetLegend
@@ -64,6 +66,8 @@ public partial class TodayViewModel : BaseViewModel
             BuildFlow(Dashboard);
             OnPropertyChanged(nameof(HasOverdue));
             OnPropertyChanged(nameof(HasAlerts));
+            OnPropertyChanged(nameof(HasKabis));
+            OnPropertyChanged(nameof(KabisText));
             OnPropertyChanged(nameof(CanCreateRental));
             OnPropertyChanged(nameof(Initials));
             OnPropertyChanged(nameof(TodayText));
@@ -105,6 +109,9 @@ public partial class TodayViewModel : BaseViewModel
     [RelayCommand]
     private Task RunFlowAsync(FlowItem item) =>
         GoToAsync(item.IsPickup ? "delivery" : "return", new Dictionary<string, object> { ["id"] = item.Rental.Id });
+
+    [RelayCommand]
+    private Task OpenKabisAsync() => GoToAsync("kabis");
 
     [RelayCommand]
     private Task OpenSettingsAsync() => GoToAsync("settings");

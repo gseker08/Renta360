@@ -7,27 +7,33 @@ using Renta360.Mobile.Services;
 
 namespace Renta360.Mobile.ViewModels;
 
-/// <summary>İade sihirbazı: açı açı teslim/iade fotoğraf karşılaştırması → km, yakıt, ek ücretler → tamamla.</summary>
-public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
+/// <summary>İade sihirbazı: açı açı teslim/iade fotoğraf karşılaştırması → km, yakıt, ek ücretler → tahsilat ve depozito.</summary>
+public partial class ReturnViewModel : BaseViewModel, IQueryAttributable, IRecipient<DamagesChangedMessage>
 {
     private readonly PhotoService _photos;
     private int _id;
 
-    public ReturnViewModel(ApiClient api, IDialogService dialogs, PhotoService photos) : base(api, dialogs) => _photos = photos;
+    public ReturnViewModel(ApiClient api, IDialogService dialogs, PhotoService photos) : base(api, dialogs)
+    {
+        _photos = photos;
+        WeakReferenceMessenger.Default.Register(this);
+    }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(StepText), nameof(StepTitle), nameof(PrimaryText))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(StepText), nameof(StepTitle), nameof(PrimaryText))]
     private int _step = 1;
 
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
-    public string StepText => $"İade, adım {Step} / 2";
-    public string StepTitle => Step == 1 ? "Karşılaştırma" : "Km ve ek ücretler";
+    public bool IsStep3 => Step == 3;
+    public string StepText => $"İade, adım {Step} / 3";
+    public string StepTitle => Step switch { 1 => "Karşılaştırma", 2 => "Km ve ek ücretler", _ => "Tahsilat" };
 
     /// <summary>Karşılaştırılan açı.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryText))] private PhotoSlot? _selected;
 
     /// <summary>Alt düğme sıradaki işi söyler: çek, sonraki açıya geç ya da ücretlere geç.</summary>
-    public string PrimaryText => Step == 2 ? "İadeyi tamamla"
+    public string PrimaryText => Step == 3 ? "İadeyi tamamla"
+        : Step == 2 ? "Tahsilata geç"
         : Selected is { IsMissing: true } s ? $"{s.Name} fotoğrafını çek"
         : NextMissing is { } n ? $"Sonraki açı: {n.Name}"
         : "Km ve ücretlere geç";
@@ -49,11 +55,12 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _fuelCharge;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _cleaningCharge;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _damageCharge;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _tollCharge;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _otherCharge;
     [ObservableProperty] private string? _returnNotes;
     [ObservableProperty] private bool _kabisReported;
 
-    public decimal ExtraTotal => FuelCharge + CleaningCharge + DamageCharge + OtherCharge;
+    public decimal ExtraTotal => FuelCharge + CleaningCharge + DamageCharge + TollCharge + OtherCharge;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -79,6 +86,9 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
                 var slot = Slots.First(s => s.Angle == item.Angle);
                 slot.PickupUrl = item.PickupPhoto is null ? null : Api.AbsoluteUrl(item.PickupPhoto.Url);
                 slot.PhotoUrl = item.ReturnPhoto is null ? null : Api.AbsoluteUrl(item.ReturnPhoto.Url);
+                slot.PickupTakenAt = item.PickupPhoto?.TakenAt;
+                slot.TakenAt = item.ReturnPhoto?.TakenAt;
+                slot.IsNoDifference = item.ReturnPhoto?.NoDifferenceAt is not null;
                 ApplyDamages(slot, item.Damages);
             }
             UpdateProgress();
@@ -119,19 +129,22 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
     private async Task MarkDamageAsync(PhotoSlot? slot)
     {
         if (slot is null) return;
-        var description = await Shell.Current.CurrentPage.DisplayPromptAsync(
-            $"Yeni hasar: {slot.Name}", "Teslim fotoğrafında olmayan hasarı tarif edin", "Devam", "Vazgeç");
-        if (string.IsNullOrWhiteSpace(description)) return;
-        var severityName = await Dialogs.ActionSheetAsync("Hasar derecesi", InspectionHelpers.Severities.Select(s => s.GetDisplayName()).ToArray());
-        if (severityName is null) return;
-        var severity = InspectionHelpers.Severities.First(s => s.GetDisplayName() == severityName);
-        await RunAsync(async () =>
+        await GoToAsync("damage", DamageViewModel.Query(_id, InspectionStage.Return, slot.Angle));
+    }
+
+    public void Receive(DamagesChangedMessage message)
+    {
+        if (message.RentalId != _id) return;
+        _ = RunAsync(async () =>
         {
-            await Api.AddDamageAsync(_id, new AddDamageRequest(InspectionStage.Return, slot.Angle, description, severity, null));
-            var comparison = await Api.GetComparisonAsync(_id);
-            ApplyDamages(slot, comparison.First(c => c.Angle == slot.Angle).Damages);
+            foreach (var item in await Api.GetComparisonAsync(_id))
+            {
+                var slot = Slots.First(s => s.Angle == item.Angle);
+                slot.IsNoDifference = item.ReturnPhoto?.NoDifferenceAt is not null;
+                ApplyDamages(slot, item.Damages);
+            }
             UpdateProgress();
-        });
+        }, showBusy: false);
     }
 
     [RelayCommand]
@@ -141,11 +154,17 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
         Selected = slot;
     }
 
-    /// <summary>"Fark yok": sıradaki eksik açıya, eksik yoksa listedeki sonraki açıya geçer.</summary>
+    /// <summary>"Fark yok": kontrolü kaydeder, sıradaki eksik açıya, eksik yoksa listedeki sonraki açıya geçer.</summary>
     [RelayCommand]
-    private void NoDifference()
+    private async Task NoDifferenceAsync()
     {
-        if (Selected is null) return;
+        if (Selected is not { } slot) return;
+        if (!slot.IsNoDifference)
+        {
+            if (!await RunAsync(() => Api.MarkNoDifferenceAsync(_id, slot.Angle))) return;
+            slot.IsNoDifference = true;
+        }
+        if (Selected != slot) return;
         SelectSlot(NextMissing ?? Slots[(Slots.IndexOf(Selected) + 1) % Slots.Count]);
     }
 
@@ -155,7 +174,8 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand]
     private async Task PrimaryAsync()
     {
-        if (Step == 2) await CompleteAsync();
+        if (Step == 3) await CompleteAsync();
+        else if (Step == 2) await GoToSettlementAsync();
         else if (Selected is { IsMissing: true } s) await CaptureAsync(s);
         else if (NextMissing is { } n) SelectSlot(n);
         else await NextAsync();
@@ -178,7 +198,68 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
         else await Shell.Current.GoToAsync("..");
     }
 
-    private async Task CompleteAsync()
+    // ---- Adım 3: tahsilat ve depozito ----
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Balance), nameof(HasBalance), nameof(HasDeposit), nameof(OverpaidText))]
+    private ReturnQuoteDto? _quote;
+
+    public ObservableCollection<SettlementLine> Lines { get; } = new();
+    [ObservableProperty] private IReadOnlyList<SettlementOption> _options = Array.Empty<SettlementOption>();
+
+    /// <summary>Kalan tutarın nasıl kapanacağı. Seçilmezse tutar açık bakiye kalır.</summary>
+    [ObservableProperty] private SettlementOption? _selectedOption;
+
+    /// <summary>Depozitonun geri verileceği yöntem; null ise depozito tutulmaya devam eder.</summary>
+    [ObservableProperty] private PaymentMethod? _refundMethod = PaymentMethod.Cash;
+
+    public decimal Balance => Math.Max(0, Quote?.Balance ?? 0);
+    public bool HasBalance => Balance > 0;
+    public bool HasDeposit => Quote?.DepositHeld > 0;
+    public string? OverpaidText => Quote?.Balance < 0
+        ? $"Müşteri {Converters.MoneyConverter.Format(-Quote.Balance)} fazla ödemiş. İade tamamlanınca kiralama detayındaki Tahsilat düğmesinden \"Kira İadesi\" olarak girin."
+        : null;
+
+    public decimal DepositOffset => SelectedOption?.Method == PaymentMethod.DepositOffset ? Math.Min(Balance, Quote?.DepositHeld ?? 0) : 0;
+    private decimal Collected => SelectedOption is { } o && o.Method != PaymentMethod.DepositOffset ? Balance : 0;
+    private decimal Remaining => Balance - DepositOffset - Collected;
+
+    // Borç açık kalıyorsa depozito güvence olarak tutulur.
+    public decimal DepositRefund => RefundMethod is null || Remaining > 0 ? 0 : (Quote?.DepositHeld ?? 0) - DepositOffset;
+    public bool HasOffset => DepositOffset > 0;
+    public string DepositOffsetText => "− " + Converters.MoneyConverter.Format(DepositOffset);
+
+    public string RefundText => Remaining > 0 ? "Borç kapanmadığı için depozito tutuluyor"
+        : RefundMethod is { } m ? $"{m.GetDisplayName()} ile, değiştirmek için dokunun"
+        : "Şimdi iade edilmeyecek, değiştirmek için dokunun";
+
+    public string? RemainingText => Remaining <= 0 ? null
+        : SelectedOption is null ? $"Yöntem seçilmezse {Converters.MoneyConverter.Format(Remaining)} açık bakiye kalır."
+        : $"Depozito yetmiyor, {Converters.MoneyConverter.Format(Remaining)} açık bakiye kalır.";
+
+    partial void OnSelectedOptionChanged(SettlementOption? value) => NotifySettlement();
+    partial void OnRefundMethodChanged(PaymentMethod? value) => NotifySettlement();
+
+    private void NotifySettlement()
+    {
+        OnPropertyChanged(nameof(DepositOffset));
+        OnPropertyChanged(nameof(DepositOffsetText));
+        OnPropertyChanged(nameof(HasOffset));
+        OnPropertyChanged(nameof(DepositRefund));
+        OnPropertyChanged(nameof(RefundText));
+        OnPropertyChanged(nameof(RemainingText));
+    }
+
+    private List<ChargeDto> Charges => new[]
+    {
+        new ChargeDto(ChargeType.Fuel, FuelCharge, null),
+        new ChargeDto(ChargeType.Cleaning, CleaningCharge, null),
+        new ChargeDto(ChargeType.Damage, DamageCharge, null),
+        new ChargeDto(ChargeType.Toll, TollCharge, null),
+        new ChargeDto(ChargeType.Other, OtherCharge, null),
+    }.Where(c => c.Amount != 0).ToList();
+
+    private async Task GoToSettlementAsync()
     {
         if (Detail is null) return;
         if (ReturnMileage < (Detail.PickupMileage ?? 0))
@@ -186,25 +267,74 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable
             await Dialogs.AlertAsync("Kilometre", $"Dönüş km, çıkış km'sinden ({Detail.PickupMileage:N0}) küçük olamaz.");
             return;
         }
-        var notes = string.Join(" · ", new[]
+        if (Charges.Any(c => c.Amount < 0))
         {
-            FuelCharge > 0 ? $"Yakıt farkı {FuelCharge:N2} TL" : null,
-            CleaningCharge > 0 ? $"Temizlik {CleaningCharge:N2} TL" : null,
-            DamageCharge > 0 ? $"Hasar {DamageCharge:N2} TL" : null,
-            OtherCharge > 0 ? $"Diğer {OtherCharge:N2} TL" : null,
-            string.IsNullOrWhiteSpace(ReturnNotes) ? null : ReturnNotes,
-        }.Where(x => x is not null));
+            await Dialogs.AlertAsync("Ek ücretler", "Ek ücret negatif olamaz.");
+            return;
+        }
+        ReturnQuoteDto? quote = null;
+        var ok = await RunAsync(async () => quote = await Api.GetReturnQuoteAsync(_id, ReturnDate.Date + ReturnTime, ExtraTotal));
+        if (!ok || quote is null) return;
 
+        Quote = quote;
+        Lines.Clear();
+        Lines.Add(new SettlementLine($"{quote.Days} gün kira", Converters.MoneyConverter.Format(quote.RentAmount)));
+        if (quote.Discount > 0) Lines.Add(new SettlementLine("İndirim", "− " + Converters.MoneyConverter.Format(quote.Discount)));
+        foreach (var c in Charges) Lines.Add(new SettlementLine(c.Type.GetDisplayName(), Converters.MoneyConverter.Format(c.Amount)));
+        if (quote.PaidAmount > 0) Lines.Add(new SettlementLine("Ödenen", "− " + Converters.MoneyConverter.Format(quote.PaidAmount)));
+
+        var options = new List<SettlementOption>
+        {
+            new("Kart", PaymentMethod.CreditCard), new("Nakit", PaymentMethod.Cash), new("Havale", PaymentMethod.BankTransfer),
+        };
+        if (quote.DepositHeld > 0) options.Add(new SettlementOption("Depozito", PaymentMethod.DepositOffset));
+        Options = options;
+        SelectedOption = null;
+        // Depozito alındığı yolla geri verilir.
+        RefundMethod = Detail.Payments.LastOrDefault(p => p.Type == PaymentType.Deposit && p.VoidedAt is null)?.Method ?? PaymentMethod.Cash;
+        NotifySettlement();
+        Step = 3;
+    }
+
+    /// <summary>Seçili yönteme yeniden dokunmak seçimi kaldırır.</summary>
+    [RelayCommand]
+    private void SelectOption(SettlementOption option) => SelectedOption = SelectedOption == option ? null : option;
+
+    [RelayCommand]
+    private async Task ChangeRefundMethodAsync()
+    {
+        if (!HasDeposit || Remaining > 0) return;
+        const string keep = "Şimdi iade etme";
+        var methods = new[] { PaymentMethod.CreditCard, PaymentMethod.Cash, PaymentMethod.BankTransfer };
+        var choice = await Dialogs.ActionSheetAsync("Depozito nasıl iade edilsin?", methods.Select(m => m.GetDisplayName()).Append(keep).ToArray());
+        if (choice is null) return;
+        RefundMethod = choice == keep ? null : methods.First(m => m.GetDisplayName() == choice);
+    }
+
+    private async Task CompleteAsync()
+    {
+        if (Quote is null) return;
+        if (Remaining > 0 && !await Dialogs.ConfirmAsync("Açık bakiye",
+                $"{Converters.MoneyConverter.Format(Remaining)} tahsil edilmeden iade tamamlansın mı?{(HasDeposit && !HasOffset ? " Depozito tutulmaya devam eder." : "")}", "Tamamla"))
+            return;
+
+        var settlement = new SettlementRequest(DepositOffset, Collected, Collected > 0 ? SelectedOption!.Method : PaymentMethod.Cash,
+            DepositRefund, RefundMethod ?? PaymentMethod.Cash);
         RentalDetailDto? result = null;
         var ok = await RunAsync(async () => result = await Api.ReturnAsync(_id,
-            new ReturnRequest(ReturnDate.Date + ReturnTime, ReturnMileage, ReturnFuel, ExtraTotal, notes, KabisReported)));
+            new ReturnRequest(ReturnDate.Date + ReturnTime, ReturnMileage, ReturnFuel, ExtraTotal, ReturnNotes, KabisReported, Charges, settlement)));
         if (!ok || result is null) return;
         WeakReferenceMessenger.Default.Send(new RentalChangedMessage(_id));
 
-        var message = result.Summary.Balance > 0
-            ? $"Kalan tahsilat: {result.Summary.Balance:N2} TL. Depozito: {result.DepositHeld:N2} TL."
-            : $"Ödeme tamam. Depozito iadesi: {result.DepositHeld:N2} TL.";
+        var message = result.Summary.Balance > 0 ? $"Açık bakiye: {Converters.MoneyConverter.Format(result.Summary.Balance)}." : "Hesap kapandı.";
+        if (result.DepositHeld > 0) message += $" Tutulan depozito: {Converters.MoneyConverter.Format(result.DepositHeld)}.";
         await Dialogs.AlertAsync("Araç iade alındı", message);
         await Shell.Current.GoToAsync("..");
     }
 }
+
+/// <summary>İade hesabının bir satırı.</summary>
+public record SettlementLine(string Title, string Amount);
+
+/// <summary>Kalan tutarı kapatma yolu.</summary>
+public record SettlementOption(string Title, PaymentMethod Method);

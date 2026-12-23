@@ -33,8 +33,9 @@ public class DashboardService
             ActiveRentals = await _db.Rentals.CountAsync(r => r.Status == RentalStatus.Active),
             CustomerCount = await _db.Customers.CountAsync(),
             MonthRevenue = await _db.Payments
-                .Where(p => p.Date >= monthStart && (p.Type == PaymentType.Rental || p.Type == PaymentType.ExtraCharge))
-                .SumAsync(p => p.Amount),
+                .Where(p => p.VoidedAt == null && p.Date >= monthStart &&
+                            (p.Type == PaymentType.Rental || p.Type == PaymentType.ExtraCharge || p.Type == PaymentType.RentalRefund))
+                .SumAsync(p => p.Type == PaymentType.RentalRefund ? -p.Amount : p.Amount),
         };
 
         var openRentals = await _db.Rentals
@@ -51,10 +52,17 @@ public class DashboardService
         vm.OutstandingBalance = await _db.Rentals
             .Where(r => r.Status == RentalStatus.Active || r.Status == RentalStatus.Completed)
             .Select(r => r.TotalAmount - r.Payments
-                .Where(p => p.Type == PaymentType.Rental || p.Type == PaymentType.ExtraCharge)
-                .Sum(p => p.Amount))
+                .Where(p => p.VoidedAt == null &&
+                            (p.Type == PaymentType.Rental || p.Type == PaymentType.ExtraCharge || p.Type == PaymentType.RentalRefund))
+                .Sum(p => p.Type == PaymentType.RentalRefund ? -p.Amount : p.Amount))
             .Where(balance => balance > 0)
             .SumAsync();
+
+        var unreported = await _db.Rentals.Include(r => r.Vehicle).Include(r => r.Customer)
+            .Where(r => ((r.Status == RentalStatus.Active || r.Status == RentalStatus.Completed) && !r.KabisPickupReported) ||
+                        (r.Status == RentalStatus.Completed && !r.KabisReturnReported))
+            .ToListAsync();
+        vm.KabisReminders = unreported.SelectMany(KabisReminders).OrderBy(k => k.EventDate).ToList();
 
         var vehicles = await _db.Vehicles
             .Where(v => v.InsuranceExpiry <= alertLimit || v.CascoExpiry <= alertLimit || v.InspectionExpiry <= alertLimit)
@@ -67,5 +75,13 @@ public class DashboardService
         }
         vm.ExpiryAlerts = vm.ExpiryAlerts.OrderBy(a => a.Date).ToList();
         return vm;
+    }
+
+    private static IEnumerable<KabisReminderDto> KabisReminders(Rental r)
+    {
+        if (!r.KabisPickupReported)
+            yield return new KabisReminderDto(r.Id, r.Vehicle!.Plate, r.Customer!.FullName, InspectionStage.Pickup, r.StartDate);
+        if (r.Status == RentalStatus.Completed && !r.KabisReturnReported)
+            yield return new KabisReminderDto(r.Id, r.Vehicle!.Plate, r.Customer!.FullName, InspectionStage.Return, r.ActualReturnDate ?? r.EndDate);
     }
 }

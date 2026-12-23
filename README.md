@@ -49,6 +49,15 @@ Yönetici, `/api/users` uçlarıyla kullanıcı ekler, rolünü değiştirir, pa
 Herkes kendi şifresini `/api/auth/change-password` ile değiştirir. Pasife alma, rol ve şifre değişikliği
 kullanıcının açık oturumlarını kapatır.
 
+Giriş yanıtındaki yenileme anahtarı tek kullanımlıktır ve `Jwt:RefreshDays` (varsayılan 30) gün geçerlidir;
+mobil uygulama süresi biten token'ı `/api/auth/refresh` ile kendisi yeniler.
+
+### Belgeler ve kimlik fotoğrafları
+
+- Sözleşme PDF'i teslimde saklanır, sonraki uzatma veya iade onu değiştirmez. İade belgesi ayrıdır (`/api/rentals/{id}/return.pdf`).
+- Teslimde kimlik ve ehliyet fotoğrafı varsayılan olarak zorunludur; yönetici **Ayarlar → İşletme bilgileri**'nden kapatabilir.
+  Bağlantıları 10 dakika geçerlidir. Saha rolü bu fotoğrafları teslimden sonra göremez.
+
 ### Üretim ayarları
 
 `appsettings.json` yerine ortam değişkeni veya gizli ayar kullanın:
@@ -57,7 +66,8 @@ kullanıcının açık oturumlarını kapatır.
 - `InitialAdmin__Email`, `InitialAdmin__Password` — ilk yönetici hesabı
 - `DatabaseProvider=SqlServer` ve `ConnectionStrings__SqlServer` — SQL Server kullanmak için
 - `Storage__Root` — fotoğraf/imza dosyalarının saklanacağı klasör
-- `Company__*` — sözleşme PDF'inde görünen firma bilgileri
+- `Jwt__RefreshDays` — oturumun kullanılmadan açık kalacağı gün sayısı
+- `Company__*` — sözleşme PDF'indeki firma bilgilerinin ilk değerleri; uygulamadan kaydedilince uygulamadaki geçerli olur
 
 PDF için QuestPDF Community lisansı kullanılır (yıllık cirosu 1M USD altındaki firmalar için ücretsiz).
 
@@ -79,13 +89,13 @@ PDF için QuestPDF Community lisansı kullanılır (yıllık cirosu 1M USD altı
 
 ### Ekranlar
 
-- **Bugün:** teslim edilecek / iade alınacak / gecikenler, belge süresi yaklaşan araçlar
-- **Kiralamalar:** durum sekmeleri, detay, ödeme/depozito, sözleşme PDF paylaşımı, WhatsApp
+- **Bugün:** teslim edilecek / iade alınacak / gecikenler, bekleyen KABİS bildirimleri, belge süresi yaklaşan araçlar
+- **Kiralamalar:** durum sekmeleri, detay, rezervasyon düzenleme, süre uzatma, ödeme/depozito ve ödeme iptali, PDF önizleme ve paylaşım, WhatsApp
 - **Yeni kiralama:** müşteri → tarih ve müsait araç → fiyat; "Rezerve et" veya "Şimdi teslim et"
-- **Teslim sihirbazı:** kimlik/ehliyet kontrolü → 9 açı fotoğraf (+ mevcut hasarlar) → km/yakıt → müşteri imzası
-- **İade:** teslim ve iade fotoğrafları yan yana, yeni hasar işaretleme, km/yakıt, ek ücretler
-- **Araçlar / Müşteriler:** liste, detay, düzenleme, bakım kayıtları, müşteri risk skoru
-- **Ayarlar:** şifre değiştirme, sunucu adresi; yöneticiler için kullanıcı ekleme, rol ve pasife alma
+- **Teslim sihirbazı:** kimlik/ehliyet kontrolü ve fotoğrafı → 9 açı fotoğraf (+ mevcut hasarlar) → km/yakıt → müşteri imzası
+- **İade:** teslim ve iade fotoğrafları üst üste, hasarı fotoğrafta işaretleme → km/yakıt, ek ücretler → tahsilat ve depozito
+- **Araçlar / Müşteriler:** liste, detay, düzenleme, bakım kayıtları, hasar geçmişi, müşteri risk skoru
+- **Ayarlar:** şifre değiştirme, parmak izi veya yüzle kilit, sunucu adresi; yöneticiler için kullanıcılar ve işletme bilgileri
 
 ### Tasarım
 

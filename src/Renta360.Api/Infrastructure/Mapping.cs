@@ -38,12 +38,13 @@ public static class Mapping
         r.PickupLocation, r.ReturnLocation, r.TotalAmount, r.Balance, r.IsOverdue,
         r.Vehicle?.Category ?? VehicleCategory.Compact, r.Vehicle?.Color);
 
-    public static PaymentDto ToDto(this Payment p) => new(p.Id, p.Date, p.Amount, p.Method, p.Type, p.Description);
+    public static PaymentDto ToDto(this Payment p) => new(p.Id, p.Date, p.Amount, p.Method, p.Type, p.Description, p.VoidedAt, p.VoidReason);
 
-    public static DamageDto ToDto(this DamageRecord d) => new(d.Id, d.RentalId, d.Angle, d.Description, d.Severity, d.DetectedAt, d.PhotoId, d.CreatedAt);
+    public static DamageDto ToDto(this DamageRecord d, FileUrlSigner signer) => new(d.Id, d.RentalId, d.Angle, d.Description, d.Severity,
+        d.DetectedAt, d.PhotoId, d.CreatedAt, d.MarkX, d.MarkY, d.PhotoId is { } photoId ? signer.PhotoUrl(photoId) : null, d.RepairedAt);
 
     public static MaintenanceDto ToDto(this MaintenanceRecord m) => new(m.Id, m.Date, m.Description, m.Mileage, m.Cost);
 
     public static PhotoDto ToDto(this RentalPhoto p, FileUrlSigner signer) =>
-        new(p.Id, p.Stage, p.Angle, p.TakenAt, p.Latitude, p.Longitude, signer.PhotoUrl(p.Id));
+        new(p.Id, p.Stage, p.Angle, p.TakenAt, p.Latitude, p.Longitude, signer.PhotoUrl(p.Id), p.NoDifferenceAt);
 }
