@@ -40,7 +40,7 @@
                             <Label Grid.Column="3" Text="İade" TextColor="White" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalTextAlignment="Center" />
                             <Label Grid.Row="1" Grid.Column="1" Text="{Binding Detail.Summary.StartDate, StringFormat='{0:d MMM HH:mm}'}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
                             <Label Grid.Row="1" Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
-                            <Label Grid.Row="1" Grid.Column="3" Text="{Binding Detail.Summary.EndDate, StringFormat='{0:d MMM HH:mm}'}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
+                            <Label Grid.Row="1" Grid.Column="3" Text="{Binding ReturnDate, StringFormat='{0:d MMM HH:mm}'}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
                         </Grid>
                     </VerticalStackLayout>
 
@@ -239,7 +239,7 @@
                             <FlexLayout BindableLayout.ItemsSource="{Binding Detail.Documents}" Wrap="Wrap" JustifyContent="Start">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:RentalDocumentDto">
-                                        <VerticalStackLayout WidthRequest="98" Margin="0,0,8,8" Spacing="2">
+                                        <VerticalStackLayout WidthRequest="106" Padding="0,0,8,8" Spacing="2">
                                             <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" HeightRequest="72" BackgroundColor="{StaticResource Line}">
                                                 <Image Source="{Binding Url}" Aspect="AspectFill" />
                                             </Border>
@@ -251,7 +251,7 @@
                             <FlexLayout BindableLayout.ItemsSource="{Binding Detail.Photos}" Wrap="Wrap" JustifyContent="Start">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:PhotoDto">
-                                        <VerticalStackLayout WidthRequest="98" Margin="0,0,8,8" Spacing="2">
+                                        <VerticalStackLayout WidthRequest="106" Padding="0,0,8,8" Spacing="2">
                                             <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" HeightRequest="72" BackgroundColor="{StaticResource Line}">
                                                 <Image Source="{Binding Url}" Aspect="AspectFill" />
                                             </Border>

@@ -20,7 +20,7 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDeliver), nameof(CanReturn), nameof(CanCancel), nameof(StatusText),
         nameof(IsReservedOrLater), nameof(IsActiveOrLater), nameof(IsCompleted), nameof(KabisText), nameof(HasBalance), nameof(HasAction),
-        nameof(PaidRatio), nameof(VehicleText), nameof(DepositText), nameof(DurationText), nameof(CanEdit), nameof(CanExtend), nameof(CanMarkKabis), nameof(HasExtensions), nameof(DocumentsText))]
+        nameof(PaidRatio), nameof(VehicleText), nameof(DepositText), nameof(DurationText), nameof(ReturnDate), nameof(CanEdit), nameof(CanExtend), nameof(CanMarkKabis), nameof(HasExtensions), nameof(DocumentsText))]
     private RentalDetailDto? _detail;
 
     public bool CanDeliver => Detail?.Summary.Status == RentalStatus.Reserved;
@@ -52,6 +52,7 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
     public double PaidRatio => Detail is { Summary.TotalAmount: > 0 } d ? (double)(d.PaidAmount / d.Summary.TotalAmount) : 0;
     public string VehicleText => Detail?.Vehicle is { } v ? $"{v.Mileage.ToString("N0", App.Turkish)} km, {v.FuelType.GetDisplayName().ToLower(App.Turkish)}, {v.Transmission.GetDisplayName().ToLower(App.Turkish)}" : "";
     public string DurationText => Detail is null ? "" : $"{Detail.Days} gün";
+    public DateTime? ReturnDate => Detail?.Summary.ActualReturnDate ?? Detail?.Summary.EndDate;
 
     public string DepositText => Detail switch
     {
