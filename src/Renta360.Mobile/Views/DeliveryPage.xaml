@@ -205,7 +205,7 @@
             <Grid>
                 <Button Text="{Binding PrimaryText}" Style="{StaticResource PrimaryButton}" ContentLayout="Left,10" Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsNotBusy}">
                     <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsStep2}" Value="True">
+                        <DataTrigger TargetType="Button" Binding="{Binding IsCapture}" Value="True">
                             <Setter Property="ImageSource" Value="ic_cam_ink.png" />
                         </DataTrigger>
                     </Button.Triggers>

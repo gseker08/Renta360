@@ -19,7 +19,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRec
         WeakReferenceMessenger.Default.Register(this);
     }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsStep4), nameof(StepText), nameof(StepTitle), nameof(PrimaryText))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(IsStep4), nameof(StepText), nameof(StepTitle), nameof(PrimaryText), nameof(IsCapture))]
     private int _step = 1;
 
     public bool IsStep1 => Step == 1;
@@ -44,6 +44,9 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRec
         _ => "Teslimi tamamla",
     };
 
+    /// <summary>Alt düğme kamerayı mı açacak?</summary>
+    public bool IsCapture => (Step == 1 && RequireDocuments && NextDocument is not null) || (Step == 2 && NextSlot is not null);
+
     private PhotoSlot? NextSlot => Slots.FirstOrDefault(s => s.IsMissing);
     public string NextSlotText => NextSlot?.Name ?? "Km ve yakıt";
 
@@ -53,7 +56,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRec
     [ObservableProperty] private bool _originalsChecked;
 
     /// <summary>İşletme ayarı: kapalıysa belge fotoğrafı çekilmeden devam edilebilir.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryText))] private bool _requireDocuments = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PrimaryText), nameof(IsCapture))] private bool _requireDocuments = true;
 
     public IReadOnlyList<DocumentSlot> Documents { get; } = Enum.GetValues<DocumentType>().Select(t => new DocumentSlot(t)).ToList();
     private DocumentSlot? NextDocument => Documents.FirstOrDefault(d => !d.IsDone);
@@ -150,6 +153,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRec
         AllPhotosTaken = done == Slots.Count;
         InspectionHelpers.MarkNext(Slots);
         OnPropertyChanged(nameof(PrimaryText));
+        OnPropertyChanged(nameof(IsCapture));
         OnPropertyChanged(nameof(NextSlotText));
         OnPropertyChanged(nameof(DocumentProgress));
     }

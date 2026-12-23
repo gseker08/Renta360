@@ -5,6 +5,7 @@ namespace Renta360.Mobile.Views;
 public partial class UnlockPage : ContentPage
 {
     private readonly UnlockViewModel _vm;
+    private bool _asked;
 
     public UnlockPage(UnlockViewModel vm)
     {
@@ -15,6 +16,9 @@ public partial class UnlockPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        // Açılışta bir kez kendiliğinden sorulur; vazgeçilirse düğmeyle yeniden denenir.
+        if (_asked) return;
+        _asked = true;
         await _vm.UnlockAsync();
     }
 }
