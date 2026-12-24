@@ -33,6 +33,17 @@ public class FilesController : ApiControllerBase
         return File(stream, photo!.ContentType);
     }
 
+    [HttpGet("documents/{id:int}")]
+    public async Task<IActionResult> Document(int id, [FromQuery] long exp, [FromQuery] string? sig)
+    {
+        if (!_signer.Validate("document", id, exp, sig)) return Unauthorized();
+        var document = await _db.RentalDocuments.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
+        var stream = document is null ? null : _files.OpenRead(document.FilePath);
+        if (stream is null) return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return File(stream, document!.ContentType);
+    }
+
     [HttpGet("signatures/{rentalId:int}")]
     public async Task<IActionResult> Signature(int rentalId, [FromQuery] long exp, [FromQuery] string? sig)
     {

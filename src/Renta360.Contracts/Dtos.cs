@@ -3,7 +3,8 @@ namespace Renta360.Contracts;
 // ---- Kimlik doğrulama ----
 public record LoginRequest(string Email, string Password);
 public record UserDto(int Id, string FullName, string Email, UserRole Role);
-public record LoginResponse(string Token, DateTime ExpiresAt, UserDto User);
+public record LoginResponse(string Token, DateTime ExpiresAt, UserDto User, string? RefreshToken = null, DateTime? RefreshExpiresAt = null);
+public record RefreshRequest(string RefreshToken);
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
@@ -54,7 +55,8 @@ public record VehicleDetailDto(
     VehicleDto Vehicle,
     IReadOnlyList<RentalSummaryDto> Rentals,
     IReadOnlyList<MaintenanceDto> Maintenance,
-    IReadOnlyList<DamageDto> OpenDamages);
+    IReadOnlyList<DamageDto> OpenDamages,
+    IReadOnlyList<DamageDto> RepairedDamages);
 
 // ---- Müşteri ----
 public record CustomerDto(
@@ -107,12 +109,24 @@ public record RentalSummaryDto(
     decimal TotalAmount, decimal Balance, bool IsOverdue,
     VehicleCategory VehicleCategory = VehicleCategory.Compact, string? VehicleColor = null);
 
-public record PaymentDto(int Id, DateTime Date, decimal Amount, PaymentMethod Method, PaymentType Type, string? Description);
+public record PaymentDto(int Id, DateTime Date, decimal Amount, PaymentMethod Method, PaymentType Type, string? Description,
+    DateTime? VoidedAt = null, string? VoidReason = null);
+public record VoidPaymentRequest(string Reason);
 
-public record PhotoDto(int Id, InspectionStage Stage, PhotoAngle Angle, DateTime TakenAt, double? Latitude, double? Longitude, string Url);
+/// <summary>İadede eklenen ücret kalemi.</summary>
+public record ChargeDto(ChargeType Type, decimal Amount, string? Description);
+
+public record ExtensionDto(int Id, DateTime PreviousEndDate, DateTime NewEndDate, decimal AddedAmount, DateTime CreatedAt, string? CreatedBy);
+
+/// <summary>Kimlik veya ehliyet fotoğrafı. Bağlantı 10 dakika geçerlidir.</summary>
+public record RentalDocumentDto(int Id, DocumentType Type, DateTime TakenAt, string Url);
+
+public record PhotoDto(int Id, InspectionStage Stage, PhotoAngle Angle, DateTime TakenAt, double? Latitude, double? Longitude, string Url,
+    DateTime? NoDifferenceAt = null);
 
 public record DamageDto(int Id, int? RentalId, PhotoAngle Angle, string Description, DamageSeverity Severity,
-    InspectionStage DetectedAt, int? PhotoId, DateTime CreatedAt);
+    InspectionStage DetectedAt, int? PhotoId, DateTime CreatedAt,
+    double? MarkX = null, double? MarkY = null, string? PhotoUrl = null, DateTime? RepairedAt = null);
 
 public record RentalDetailDto(
     RentalSummaryDto Summary,
@@ -128,7 +142,31 @@ public record RentalDetailDto(
     IReadOnlyList<PhotoDto> Photos,
     IReadOnlyList<DamageDto> Damages,
     IReadOnlyList<PhotoAngle> MissingPickupAngles,
-    IReadOnlyList<PhotoAngle> MissingReturnAngles);
+    IReadOnlyList<PhotoAngle> MissingReturnAngles,
+    IReadOnlyList<ChargeDto> Charges,
+    IReadOnlyList<ExtensionDto> Extensions,
+    IReadOnlyList<RentalDocumentDto> Documents,
+    DateTime? DocumentsCheckedAt, string? DocumentsCheckedBy);
+
+/// <summary>Rezervasyon düzenleme. Müşteri değiştirilemez.</summary>
+public class UpdateRentalRequest
+{
+    public int VehicleId { get; set; }
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public string? PickupLocation { get; set; }
+    public string? ReturnLocation { get; set; }
+    public decimal DailyRate { get; set; }
+    public decimal Discount { get; set; }
+    public decimal Deposit { get; set; }
+    public string? Notes { get; set; }
+}
+
+public record ExtendRentalRequest(DateTime NewEndDate);
+
+/// <summary>Uzatma önizlemesi. Araç doluysa <see cref="Error"/> nedenini söyler.</summary>
+public record ExtensionQuoteDto(bool IsAvailable, string? Error, DateTime? NextReservationStart,
+    int Days, int AddedDays, decimal AddedAmount, decimal NewTotal);
 
 public class CreateRentalRequest
 {
@@ -146,18 +184,47 @@ public class CreateRentalRequest
 
 public record PriceQuoteDto(int Days, decimal DailyRate, decimal Subtotal, decimal Discount, decimal Total);
 
-public record DeliverRequest(int PickupMileage, FuelLevel PickupFuel, bool KabisReported);
+public record DeliverRequest(int PickupMileage, FuelLevel PickupFuel, bool KabisReported, bool DocumentsChecked = false);
 
-public record ReturnRequest(DateTime ReturnDate, int ReturnMileage, FuelLevel ReturnFuel, decimal ExtraCharges, string? ReturnNotes, bool KabisReported);
+public record ReturnRequest(DateTime ReturnDate, int ReturnMileage, FuelLevel ReturnFuel, decimal ExtraCharges, string? ReturnNotes, bool KabisReported,
+    IReadOnlyList<ChargeDto>? Charges = null, SettlementRequest? Settlement = null);
+
+/// <summary>
+/// İadede hesabın kapatılması. <see cref="DepositOffset"/> tutulan depozitodan borca sayılan,
+/// <see cref="Payment"/> tahsil edilen, <see cref="DepositRefund"/> müşteriye geri verilen tutardır.
+/// </summary>
+public record SettlementRequest(decimal DepositOffset, decimal Payment, PaymentMethod PaymentMethod,
+    decimal DepositRefund, PaymentMethod RefundMethod);
+
+/// <summary>İade tamamlanmadan önce gösterilecek hesap.</summary>
+public record ReturnQuoteDto(int Days, decimal RentAmount, decimal Discount, decimal ExtraCharges, decimal Total,
+    decimal PaidAmount, decimal Balance, decimal DepositHeld);
 
 public record AddPaymentRequest(decimal Amount, PaymentMethod Method, PaymentType Type, string? Description);
 
-public record AddDamageRequest(InspectionStage Stage, PhotoAngle Angle, string Description, DamageSeverity Severity, int? PhotoId);
+public record AddDamageRequest(InspectionStage Stage, PhotoAngle Angle, string Description, DamageSeverity Severity, int? PhotoId,
+    double? MarkX = null, double? MarkY = null);
 
 /// <summary>Bir açı için teslim ve iade fotoğrafı ile o açıdaki hasarlar.</summary>
 public record ComparisonItemDto(PhotoAngle Angle, PhotoDto? PickupPhoto, PhotoDto? ReturnPhoto, IReadOnlyList<DamageDto> Damages);
 
+// ---- İşletme ayarları ----
+public class CompanySettingsDto
+{
+    public string Name { get; set; } = "";
+    public string? Address { get; set; }
+    public string? Phone { get; set; }
+    public string? TaxOffice { get; set; }
+    public string? TaxNumber { get; set; }
+    public List<string> Terms { get; set; } = new();
+    public int AlertDays { get; set; } = 30;
+    public bool RequireDocumentPhotos { get; set; } = true;
+}
+
 // ---- Pano ----
+/// <summary>Yapılmamış KABİS bildirimi.</summary>
+public record KabisReminderDto(int RentalId, string Plate, string CustomerName, InspectionStage Stage, DateTime EventDate);
+
 public record ExpiryAlertDto(int VehicleId, string Plate, string VehicleName, string Kind, DateTime Date, int DaysLeft);
 
 public record DashboardDto(
@@ -166,4 +233,5 @@ public record DashboardDto(
     IReadOnlyList<RentalSummaryDto> TodayPickups,
     IReadOnlyList<RentalSummaryDto> TodayReturns,
     IReadOnlyList<RentalSummaryDto> OverdueRentals,
-    IReadOnlyList<ExpiryAlertDto> ExpiryAlerts);
+    IReadOnlyList<ExpiryAlertDto> ExpiryAlerts,
+    IReadOnlyList<KabisReminderDto> KabisReminders);

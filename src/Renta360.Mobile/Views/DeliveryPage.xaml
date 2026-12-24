@@ -27,7 +27,7 @@
             <VerticalStackLayout Padding="16,14,16,20" Spacing="12">
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="10">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                             <Border Style="{StaticResource Avatar}">
                                 <Label Text="{Binding Detail.Customer.FullName, Converter={StaticResource Initials}}" FontFamily="{StaticResource Wide}" TextColor="{StaticResource Deep}" HorizontalOptions="Center" VerticalOptions="Center" />
                             </Border>
@@ -35,27 +35,43 @@
                                 <Label Text="{Binding Detail.Customer.FullName}" Style="{StaticResource H2}" FontSize="18" LineBreakMode="TailTruncation" />
                                 <Label Text="{Binding Detail.Customer.Phone}" Style="{StaticResource Muted}" />
                             </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource Badge}" BackgroundColor="{StaticResource SuccessBg}" IsVisible="{Binding LicenseBadge, Converter={StaticResource HasText}}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding LicenseWarning}" Value="True">
+                                        <Setter Property="IsVisible" Value="False" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="{Binding LicenseBadge}" TextColor="{StaticResource SuccessDark}" Style="{StaticResource BadgeText}" />
+                            </Border>
                         </Grid>
-                        <Label Text="{Binding LicenseText}" FontFamily="{StaticResource SemiBold}" />
+                        <Label Text="{Binding LicenseText}" Style="{StaticResource Muted}" />
                         <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource WarningBg}" Padding="12,9" IsVisible="{Binding LicenseWarning}">
                             <Label Text="Ehliyet 2 yıldan yeni. Sigorta koşullarını kontrol edin." TextColor="{StaticResource WarningText}" FontFamily="{StaticResource SemiBold}" FontSize="13" />
                         </Border>
                     </VerticalStackLayout>
                 </Border>
                 <Border Style="{StaticResource Card}">
-                    <VerticalStackLayout>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
-                            <VerticalStackLayout VerticalOptions="Center">
-                                <Label Text="Kimliğin aslını gördüm" Style="{StaticResource Strong}" />
-                            </VerticalStackLayout>
-                            <Switch Grid.Column="1" IsToggled="{Binding IdentityChecked}" OnColor="{StaticResource Success}" VerticalOptions="Center" SemanticProperties.Description="Kimliğin aslını gördüm" />
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Belge fotoğrafları" Style="{StaticResource H2}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding DocumentProgress}" Style="{StaticResource Muted}" VerticalOptions="Center" />
                         </Grid>
-                        <BoxView Style="{StaticResource Separator}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                            <ctl:DocumentSpot Slot="{Binding Documents[0]}" Command="{Binding CaptureDocumentCommand}" />
+                            <ctl:DocumentSpot Grid.Column="1" Slot="{Binding Documents[1]}" Command="{Binding CaptureDocumentCommand}" />
+                            <ctl:DocumentSpot Grid.Column="2" Slot="{Binding Documents[2]}" Command="{Binding CaptureDocumentCommand}" />
+                        </Grid>
+                        <Label Text="Yalnızca bu kiralamada saklanır. Bağlantıları 10 dakika sonra kapanır." Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
                             <VerticalStackLayout VerticalOptions="Center">
-                                <Label Text="Ehliyetin aslını gördüm" Style="{StaticResource Strong}" />
+                                <Label Text="Belgelerin aslını gördüm" Style="{StaticResource Strong}" />
+                                <Label Text="Kontrol eden ve saat kiralamaya yazılır" Style="{StaticResource Muted}" FontSize="12" />
                             </VerticalStackLayout>
-                            <Switch Grid.Column="1" IsToggled="{Binding LicenseChecked}" OnColor="{StaticResource Success}" VerticalOptions="Center" SemanticProperties.Description="Ehliyetin aslını gördüm" />
+                            <Switch Grid.Column="1" IsToggled="{Binding OriginalsChecked}" OnColor="{StaticResource Success}" VerticalOptions="Center" SemanticProperties.Description="Belgelerin aslını gördüm" />
                         </Grid>
                     </VerticalStackLayout>
                 </Border>
@@ -189,7 +205,7 @@
             <Grid>
                 <Button Text="{Binding PrimaryText}" Style="{StaticResource PrimaryButton}" ContentLayout="Left,10" Command="{Binding PrimaryCommand}" IsEnabled="{Binding IsNotBusy}">
                     <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsStep2}" Value="True">
+                        <DataTrigger TargetType="Button" Binding="{Binding IsCapture}" Value="True">
                             <Setter Property="ImageSource" Value="ic_cam_ink.png" />
                         </DataTrigger>
                     </Button.Triggers>

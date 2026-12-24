@@ -76,7 +76,7 @@
                         </Border>
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                             <Label Text="{Binding SelectedCustomer.FullName}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding SelectedCustomer.Phone}" Style="{StaticResource Muted}" FontSize="12" />
+                            <Label Text="{Binding CustomerNote}" Style="{StaticResource Muted}" FontSize="12" />
                         </VerticalStackLayout>
                         <Button Grid.Column="2" Text="Değiştir" Style="{StaticResource LinkButton}" Command="{Binding BackCommand}" />
                     </Grid>
@@ -161,8 +161,15 @@
                                         </Grid>
                                     </VerticalStackLayout>
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                                        <Label Text="{Binding DailyRate, Converter={StaticResource Money}}" FontFamily="{StaticResource Wide}" FontSize="16" HorizontalOptions="End" />
-                                        <Label Text="günlük" Style="{StaticResource Muted}" FontSize="12" HorizontalOptions="End" />
+                                        <Label FontFamily="{StaticResource Wide}" FontSize="16" HorizontalOptions="End">
+                                            <Label.Text>
+                                                <MultiBinding Converter="{StaticResource RentTotal}">
+                                                    <Binding Path="DailyRate" />
+                                                    <Binding Source="{x:Reference Root}" Path="BindingContext.RentalDays" />
+                                                </MultiBinding>
+                                            </Label.Text>
+                                        </Label>
+                                        <Label Text="{Binding DailyRate, Converter={StaticResource Money}, StringFormat='{0}/gün'}" Style="{StaticResource Muted}" FontSize="12" HorizontalOptions="End" />
                                     </VerticalStackLayout>
                                 </Grid>
                             </Border>

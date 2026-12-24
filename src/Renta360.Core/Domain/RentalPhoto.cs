@@ -16,4 +16,8 @@ public class RentalPhoto
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
     public int? UploadedByUserId { get; set; }
+
+    /// <summary>İade fotoğrafında: personelin teslim fotoğrafıyla karşılaştırıp "fark yok" dediği an.</summary>
+    public DateTime? NoDifferenceAt { get; set; }
+    public int? NoDifferenceByUserId { get; set; }
 }

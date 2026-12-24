@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             x:Class="Renta360.Mobile.Views.UnlockPage"
+             x:DataType="vm:UnlockViewModel"
+             BackgroundColor="{StaticResource Blue}">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="24,44,24,24">
+        <Label Text="Renta360" Style="{StaticResource H1}" FontSize="18" HorizontalOptions="Center" />
+        <VerticalStackLayout Grid.Row="1" VerticalOptions="Center" Spacing="16">
+            <Border Style="{StaticResource Avatar}" BackgroundColor="White" WidthRequest="84" HeightRequest="84" StrokeShape="RoundRectangle 28" HorizontalOptions="Center">
+                <Label Text="{Binding UserName, Converter={StaticResource Initials}}" FontFamily="{StaticResource Wide}" FontSize="28" TextColor="{StaticResource Deep}" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+            <Label Text="{Binding Greeting}" Style="{StaticResource H1}" FontSize="28" HorizontalTextAlignment="Center" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="Oturumun açık, yalnızca kilidi aç." Style="{StaticResource OnBlue}" FontSize="15" HorizontalTextAlignment="Center" />
+            <Border BackgroundColor="{StaticResource Amber}" StrokeThickness="0" StrokeShape="RoundRectangle 40" WidthRequest="116" HeightRequest="116" HorizontalOptions="Center" Margin="0,28,0,0"
+                    SemanticProperties.Description="Parmak izi veya yüzle aç">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding UnlockCommand}" />
+                </Border.GestureRecognizers>
+                <Image Source="ic_finger_ink.png" WidthRequest="60" HeightRequest="60" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+            <Label Text="Parmak izi veya yüzle aç" TextColor="White" FontFamily="{StaticResource Bold}" FontSize="16" HorizontalOptions="Center" />
+            <Label Text="{Binding Error}" TextColor="{StaticResource Amber}" FontFamily="{StaticResource SemiBold}" HorizontalTextAlignment="Center" IsVisible="{Binding Error, Converter={StaticResource HasText}}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Grid.Row="2" Spacing="10">
+            <Button Text="Şifreyle gir" BackgroundColor="{StaticResource Deep}" CornerRadius="18" MinimumHeightRequest="54" Command="{Binding UsePasswordCommand}" />
+            <Label Text="Ayarlar'dan açılıp kapatılır. Oturum 30 gün kullanılmazsa kapanır." Style="{StaticResource OnBlue}" FontSize="12" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

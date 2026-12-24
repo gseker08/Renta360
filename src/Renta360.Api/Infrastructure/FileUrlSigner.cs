@@ -12,6 +12,7 @@ public class FileUrlSigner
     private readonly byte[] _key;
     private readonly TimeProvider _time;
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(12);
+    private static readonly TimeSpan DocumentLifetime = TimeSpan.FromMinutes(10);
 
     public FileUrlSigner(byte[] key, TimeProvider time)
     {
@@ -23,6 +24,13 @@ public class FileUrlSigner
     {
         var exp = _time.GetUtcNow().Add(Lifetime).ToUnixTimeSeconds();
         return $"/api/files/photos/{photoId}?exp={exp}&sig={Sign($"photo:{photoId}:{exp}")}";
+    }
+
+    /// <summary>Kimlik ve ehliyet fotoğrafı: bağlantı kısa sürede kapanır.</summary>
+    public string DocumentUrl(int documentId)
+    {
+        var exp = _time.GetUtcNow().Add(DocumentLifetime).ToUnixTimeSeconds();
+        return $"/api/files/documents/{documentId}?exp={exp}&sig={Sign($"document:{documentId}:{exp}")}";
     }
 
     public string SignatureUrl(int rentalId)

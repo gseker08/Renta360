@@ -12,8 +12,8 @@ public partial class PaymentViewModel : BaseViewModel, IQueryAttributable
 
     public PaymentViewModel(ApiClient api, IDialogService dialogs) : base(api, dialogs) { }
 
-    public IReadOnlyList<PaymentType> Types { get; } = Enum.GetValues<PaymentType>();
-    public IReadOnlyList<PaymentMethod> Methods { get; } = Enum.GetValues<PaymentMethod>();
+    [ObservableProperty] private IReadOnlyList<PaymentType> _types = Enum.GetValues<PaymentType>();
+    public IReadOnlyList<PaymentMethod> Methods { get; } = Enum.GetValues<PaymentMethod>().Where(m => m != PaymentMethod.DepositOffset).ToList();
 
     [ObservableProperty] private RentalDetailDto? _detail;
     [ObservableProperty] private decimal _amount;
@@ -27,20 +27,29 @@ public partial class PaymentViewModel : BaseViewModel, IQueryAttributable
         _ = RunAsync(async () =>
         {
             Detail = await Api.GetRentalAsync(_id);
-            Amount = Math.Max(0, Detail.Summary.Balance);
+            if (Detail.Summary.Status == RentalStatus.Cancelled)
+            {
+                // İptalde yalnızca alınmış para geri verilir.
+                Types = new[] { PaymentType.DepositRefund, PaymentType.RentalRefund };
+                Type = Detail.DepositHeld > 0 ? PaymentType.DepositRefund : PaymentType.RentalRefund;
+            }
+            Amount = SuggestedAmount(Type);
         });
     }
 
     partial void OnTypeChanged(PaymentType value)
     {
-        if (Detail is null) return;
-        Amount = value switch
-        {
-            PaymentType.Deposit => Math.Max(0, Detail.Deposit - Detail.DepositHeld),
-            PaymentType.DepositRefund => Detail.DepositHeld,
-            _ => Math.Max(0, Detail.Summary.Balance),
-        };
+        if (Detail is not null) Amount = SuggestedAmount(value);
     }
+
+    private decimal SuggestedAmount(PaymentType type) => type switch
+    {
+        PaymentType.Deposit => Math.Max(0, Detail!.Deposit - Detail.DepositHeld),
+        PaymentType.DepositRefund => Detail!.DepositHeld,
+        // İptalde alınanın tamamı, erken iadede fazla ödenen kısım.
+        PaymentType.RentalRefund => Detail!.Summary.Status == RentalStatus.Cancelled ? Detail.PaidAmount : Math.Max(0, -Detail.Summary.Balance),
+        _ => Math.Max(0, Detail!.Summary.Balance),
+    };
 
     [RelayCommand]
     private async Task SaveAsync()

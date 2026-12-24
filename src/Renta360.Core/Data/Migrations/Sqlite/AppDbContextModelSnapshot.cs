@@ -55,6 +55,48 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Renta360.Core.Domain.CompanySettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AlertDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RequireDocumentPhotos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaxOffice")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Terms")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanySettings");
+                });
+
             modelBuilder.Entity("Renta360.Core.Domain.Customer", b =>
                 {
                     b.Property<int>("Id")
@@ -154,11 +196,20 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.Property<bool>("IsRepaired")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double?>("MarkX")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("MarkY")
+                        .HasColumnType("REAL");
+
                     b.Property<int?>("PhotoId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("RentalId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("RepairedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Severity")
                         .HasColumnType("INTEGER");
@@ -232,11 +283,51 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VoidedByUserId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("RentalId");
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("Renta360.Core.Domain.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TokenVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("Renta360.Core.Domain.Rental", b =>
@@ -250,6 +341,9 @@ namespace Renta360.Core.Data.Migrations.Sqlite
 
                     b.Property<string>("ContractNumber")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContractPath")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
@@ -272,6 +366,12 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.Property<double>("Discount")
                         .HasPrecision(18, 2)
                         .HasColumnType("REAL");
+
+                    b.Property<DateTime?>("DocumentsCheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DocumentsCheckedByUserId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("TEXT");
@@ -314,6 +414,9 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReturnReportPath")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SignaturePath")
                         .HasColumnType("TEXT");
 
@@ -345,6 +448,99 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.ToTable("Rentals");
                 });
 
+            modelBuilder.Entity("Renta360.Core.Domain.RentalCharge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RentalId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalId");
+
+                    b.ToTable("RentalCharges");
+                });
+
+            modelBuilder.Entity("Renta360.Core.Domain.RentalDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RentalId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("TakenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("UploadedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalId", "Type")
+                        .IsUnique();
+
+                    b.ToTable("RentalDocuments");
+                });
+
+            modelBuilder.Entity("Renta360.Core.Domain.RentalExtension", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("AddedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("NewEndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PreviousEndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RentalId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalId");
+
+                    b.ToTable("RentalExtensions");
+                });
+
             modelBuilder.Entity("Renta360.Core.Domain.RentalPhoto", b =>
                 {
                     b.Property<int>("Id")
@@ -367,6 +563,12 @@ namespace Renta360.Core.Data.Migrations.Sqlite
 
                     b.Property<double?>("Longitude")
                         .HasColumnType("REAL");
+
+                    b.Property<DateTime?>("NoDifferenceAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("NoDifferenceByUserId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("RentalId")
                         .HasColumnType("INTEGER");
@@ -502,6 +704,17 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.Navigation("Rental");
                 });
 
+            modelBuilder.Entity("Renta360.Core.Domain.RefreshToken", b =>
+                {
+                    b.HasOne("Renta360.Core.Domain.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Renta360.Core.Domain.Rental", b =>
                 {
                     b.HasOne("Renta360.Core.Domain.Customer", "Customer")
@@ -519,6 +732,39 @@ namespace Renta360.Core.Data.Migrations.Sqlite
                     b.Navigation("Customer");
 
                     b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Renta360.Core.Domain.RentalCharge", b =>
+                {
+                    b.HasOne("Renta360.Core.Domain.Rental", "Rental")
+                        .WithMany("Charges")
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rental");
+                });
+
+            modelBuilder.Entity("Renta360.Core.Domain.RentalDocument", b =>
+                {
+                    b.HasOne("Renta360.Core.Domain.Rental", "Rental")
+                        .WithMany("Documents")
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rental");
+                });
+
+            modelBuilder.Entity("Renta360.Core.Domain.RentalExtension", b =>
+                {
+                    b.HasOne("Renta360.Core.Domain.Rental", "Rental")
+                        .WithMany("Extensions")
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rental");
                 });
 
             modelBuilder.Entity("Renta360.Core.Domain.RentalPhoto", b =>
@@ -539,7 +785,13 @@ namespace Renta360.Core.Data.Migrations.Sqlite
 
             modelBuilder.Entity("Renta360.Core.Domain.Rental", b =>
                 {
+                    b.Navigation("Charges");
+
                     b.Navigation("Damages");
+
+                    b.Navigation("Documents");
+
+                    b.Navigation("Extensions");
 
                     b.Navigation("Payments");
 

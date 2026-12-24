@@ -84,6 +84,16 @@ public class Rental
     public string? SignaturePath { get; set; }
     public DateTime? SignedAt { get; set; }
 
+    /// <summary>Teslim anında dondurulan imzalı sözleşme PDF'i. Sonraki değişikliklerden etkilenmez.</summary>
+    public string? ContractPath { get; set; }
+
+    /// <summary>İade tamamlanınca üretilen iade belgesi.</summary>
+    public string? ReturnReportPath { get; set; }
+
+    /// <summary>Kimlik ve ehliyetin aslını gören personel ve zamanı.</summary>
+    public DateTime? DocumentsCheckedAt { get; set; }
+    public int? DocumentsCheckedByUserId { get; set; }
+
     [Display(Name = "KABİS Teslim Bildirimi")]
     public bool KabisPickupReported { get; set; }
 
@@ -95,18 +105,20 @@ public class Rental
     public List<Payment> Payments { get; set; } = new();
     public List<RentalPhoto> Photos { get; set; } = new();
     public List<DamageRecord> Damages { get; set; } = new();
+    public List<RentalCharge> Charges { get; set; } = new();
+    public List<RentalExtension> Extensions { get; set; } = new();
+    public List<RentalDocument> Documents { get; set; } = new();
 
-    /// <summary>Kira ödemesi ve ek ücret olarak tahsil edilen tutar (depozito hariç).</summary>
+    /// <summary>Kira ve ek ücret tahsilatından kira iadeleri düşülmüş tutar (depozito hariç).</summary>
     [Display(Name = "Tahsil Edilen (₺)")]
-    public decimal PaidAmount => Payments
-        .Where(p => p.Type is PaymentType.Rental or PaymentType.ExtraCharge)
-        .Sum(p => p.Amount);
+    public decimal PaidAmount => Sum(PaymentType.Rental) + Sum(PaymentType.ExtraCharge) - Sum(PaymentType.RentalRefund);
 
     [Display(Name = "Kalan Borç (₺)")]
     public decimal Balance => Status == RentalStatus.Cancelled ? 0 : TotalAmount - PaidAmount;
 
-    public decimal DepositHeld => Payments.Where(p => p.Type == PaymentType.Deposit).Sum(p => p.Amount)
-                                - Payments.Where(p => p.Type == PaymentType.DepositRefund).Sum(p => p.Amount);
+    public decimal DepositHeld => Sum(PaymentType.Deposit) - Sum(PaymentType.DepositRefund);
+
+    private decimal Sum(PaymentType type) => Payments.Where(p => p.Type == type && p.VoidedAt is null).Sum(p => p.Amount);
 
     public bool IsOverdue => Status == RentalStatus.Active && EndDate < DateTime.Now;
 }

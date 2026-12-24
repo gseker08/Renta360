@@ -80,6 +80,13 @@ public sealed class TestContext : IDisposable
             var (res, _) = await Inspection.AddPhotoAsync(rentalId, stage, angle, ms, "image/jpeg", ms.Length, null, null, null, null);
             Assert.True(res.Succeeded, string.Join(" ", res.Errors));
         }
+        if (stage == InspectionStage.Pickup) await AddDocumentsAsync(rentalId);
+    }
+
+    public async Task AddDocumentsAsync(int rentalId)
+    {
+        foreach (var type in Enum.GetValues<DocumentType>())
+            Assert.True((await Inspection.AddDocumentAsync(rentalId, type, new MemoryStream(TestImages.Jpeg), null, 7)).Result.Succeeded);
     }
 
     public async Task SignAsync(int rentalId)

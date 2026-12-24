@@ -6,11 +6,13 @@ namespace Renta360.Mobile;
 public partial class AppShell : Shell
 {
     private readonly AuthService _auth;
+    private readonly BiometricService _biometric;
 
-    public AppShell(AuthService auth)
+    public AppShell(AuthService auth, BiometricService biometric)
     {
         InitializeComponent();
         _auth = auth;
+        _biometric = biometric;
 
         Routing.RegisterRoute("newrental", typeof(NewRentalPage));
         Routing.RegisterRoute("rental", typeof(RentalDetailPage));
@@ -25,12 +27,18 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("changepassword", typeof(ChangePasswordPage));
         Routing.RegisterRoute("users", typeof(UsersPage));
         Routing.RegisterRoute("useredit", typeof(UserEditPage));
+        Routing.RegisterRoute("damage", typeof(DamagePage));
+        Routing.RegisterRoute("rentaledit", typeof(RentalEditPage));
+        Routing.RegisterRoute("extend", typeof(ExtendPage));
+        Routing.RegisterRoute("company", typeof(CompanyPage));
+        Routing.RegisterRoute("vehicledamages", typeof(VehicleDamagesPage));
+        Routing.RegisterRoute("kabis", typeof(KabisPage));
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         if (await _auth.RestoreAsync())
-            await GoToAsync("//main/today");
+            await GoToAsync(_biometric.IsEnabled ? "//unlock" : "//main/today");
     }
 }

@@ -26,4 +26,11 @@ public class Payment
     [StringLength(300)]
     [Display(Name = "Açıklama")]
     public string? Description { get; set; }
+
+    /// <summary>Yanlış girilen ödeme silinmez; iptal edilir ve hesaplara katılmaz.</summary>
+    public DateTime? VoidedAt { get; set; }
+    public int? VoidedByUserId { get; set; }
+
+    [StringLength(300)]
+    public string? VoidReason { get; set; }
 }

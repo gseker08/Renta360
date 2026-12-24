@@ -57,6 +57,15 @@ public class MoneyConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Günlük ücret ve gün sayısı → toplam kira.</summary>
+public class RentTotalConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Length == 2 && values[0] is decimal rate && values[1] is int days ? MoneyConverter.Format(rate * Math.Max(1, days)) : "";
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Sayı 0'dan büyükse true.</summary>
 public class PositiveConverter : IValueConverter
 {

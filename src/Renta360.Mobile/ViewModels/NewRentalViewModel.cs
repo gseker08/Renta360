@@ -30,13 +30,16 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     // ---- Adım 1 ----
     [ObservableProperty] private string? _customerSearch;
     [ObservableProperty] private CustomerDto? _selectedCustomer;
+
+    /// <summary>"Düşük risk, 3 kiralama". Bilgi amaçlıdır; alınamazsa telefon gösterilir.</summary>
+    [ObservableProperty] private string? _customerNote;
     public ObservableCollection<CustomerDto> Customers { get; } = new();
 
     // ---- Adım 2 ----
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private DateTime _startDate;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private TimeSpan _startTime;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private DateTime _endDate;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText))] private TimeSpan _endTime;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(RentalDays))] private DateTime _startDate;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(RentalDays))] private TimeSpan _startTime;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(RentalDays))] private DateTime _endDate;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DurationText), nameof(RentalDays))] private TimeSpan _endTime;
     [ObservableProperty] private string? _dateError;
     [ObservableProperty] private string _pickupLocation = "Merkez Ofis";
     [ObservableProperty] private string _returnLocation = "Merkez Ofis";
@@ -45,6 +48,7 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     [ObservableProperty] private VehicleChip? _selectedChip;
     private List<VehicleDto> _available = new();
     private int _loadVersion;
+    private int _preferredVehicleId;
 
     /// <summary>Filtreden geçen müsait araçlar.</summary>
     public ObservableCollection<VehicleDto> Vehicles { get; } = new();
@@ -54,7 +58,10 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     public string VehicleSpec => SelectedVehicle is { } v
         ? $"{v.FuelType.GetDisplayName()}, {v.Transmission.GetDisplayName().ToLower(App.Turkish)}, {v.Year}"
         : "Listeden bir araca dokunun";
-    public string DurationText => End > Start ? $"{Math.Max(1, (int)Math.Ceiling((End - Start).TotalDays - 0.0001))} gün" : "–";
+    public string DurationText => RentalDays > 0 ? $"{RentalDays} gün" : "–";
+
+    /// <summary>Başlayan her 24 saat bir gündür (sunucudaki hesapla aynı); tarih hatalıysa 0.</summary>
+    public int RentalDays => End > Start ? Math.Max(1, (int)Math.Ceiling((End - Start).TotalDays - 0.0001)) : 0;
     public DateTime Start => StartDate.Date + StartTime;
     public DateTime End => EndDate.Date + EndTime;
 
@@ -67,6 +74,7 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
+        _preferredVehicleId = ReadId(query, "vehicleId");
         var customerId = ReadId(query, "customerId");
         if (customerId > 0) _ = PreselectCustomerAsync(customerId);
     }
@@ -75,6 +83,23 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
     {
         SelectedCustomer = message.Customer;
         Customers.Insert(0, message.Customer);
+    }
+
+    partial void OnSelectedCustomerChanged(CustomerDto? value)
+    {
+        CustomerNote = value?.Phone;
+        if (value is not null) _ = LoadCustomerNoteAsync(value.Id);
+    }
+
+    private async Task LoadCustomerNoteAsync(int id)
+    {
+        try
+        {
+            var risk = (await Api.GetCustomerAsync(id)).Risk;
+            var level = risk.Level switch { RiskLevel.Low => "Düşük risk", RiskLevel.Medium => "Orta risk", _ => "Yüksek risk" };
+            if (SelectedCustomer?.Id == id) CustomerNote = $"{level}, {risk.RentalCount} kiralama";
+        }
+        catch (ApiException) { }
     }
 
     [RelayCommand]
@@ -139,6 +164,18 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
             if (version != _loadVersion) return; // Bu sırada tarih yeniden değişti; son istek geçerli.
             _available = list;
             BuildChips();
+            if (_preferredVehicleId > 0)
+            {
+                // Araç detayından gelindiyse o araç seçili başlar.
+                var preferred = _available.FirstOrDefault(v => v.Id == _preferredVehicleId);
+                _preferredVehicleId = 0;
+                if (preferred is not null)
+                {
+                    SelectedVehicle = preferred;
+                    DailyRate = preferred.DailyRate;
+                }
+                else await Dialogs.AlertAsync("Araç müsait değil", "Seçtiğiniz araç bu tarihlerde kiralanamıyor. Tarihleri değiştirin veya başka araç seçin.");
+            }
             if (SelectedVehicle is not null && _available.All(v => v.Id != SelectedVehicle.Id)) SelectedVehicle = null;
             if (SelectedVehicle is null) Quote = null;
             else
@@ -168,7 +205,10 @@ public partial class NewRentalViewModel : BaseViewModel, IQueryAttributable, IRe
             new VehicleChip("Ekonomik", v => v.Category == VehicleCategory.Economy),
             new VehicleChip("Otomatik", v => v.Transmission == TransmissionType.Automatic),
             new VehicleChip("Dizel", v => v.FuelType == FuelType.Diesel),
+            new VehicleChip("Orta sınıf", v => v.Category == VehicleCategory.Compact),
+            new VehicleChip("Üst sınıf", v => v.Category == VehicleCategory.Premium),
             new VehicleChip("SUV", v => v.Category == VehicleCategory.Suv),
+            new VehicleChip("Ticari", v => v.Category == VehicleCategory.Van),
         };
         var title = SelectedChip?.Title;
         Chips.Clear();

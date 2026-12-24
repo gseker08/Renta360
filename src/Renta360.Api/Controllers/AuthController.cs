@@ -12,14 +12,14 @@ namespace Renta360.Api.Controllers;
 public class AuthController : ApiControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly TokenService _tokens;
+    private readonly SessionService _sessions;
     private readonly IPasswordHasher<AppUser> _hasher;
     private readonly UserService _users;
 
-    public AuthController(AppDbContext db, TokenService tokens, IPasswordHasher<AppUser> hasher, UserService users)
+    public AuthController(AppDbContext db, SessionService sessions, IPasswordHasher<AppUser> hasher, UserService users)
     {
         _db = db;
-        _tokens = tokens;
+        _sessions = sessions;
         _hasher = hasher;
         _users = users;
     }
@@ -32,7 +32,23 @@ public class AuthController : ApiControllerBase
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive);
         if (user is null || _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password ?? "") == PasswordVerificationResult.Failed)
             return Unauthorized(new ApiError("E-posta veya şifre hatalı.", new[] { "E-posta veya şifre hatalı." }));
-        return _tokens.Create(user);
+        return await _sessions.StartAsync(user);
+    }
+
+    /// <summary>Süresi dolan oturumu şifre sormadan yeniler. Yenileme anahtarı da değişir.</summary>
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<LoginResponse>> Refresh(RefreshRequest request) =>
+        await _sessions.RefreshAsync(request.RefreshToken) is { } login
+            ? login
+            : Unauthorized(new ApiError("Oturumunuzun süresi doldu.", new[] { "Oturumunuzun süresi doldu." }));
+
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(RefreshRequest request)
+    {
+        await _sessions.EndAsync(request.RefreshToken);
+        return NoContent();
     }
 
     [HttpGet("me")]
@@ -47,6 +63,6 @@ public class AuthController : ApiControllerBase
     public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request)
     {
         var (result, user) = await _users.ChangePasswordAsync(CurrentUserId ?? 0, request);
-        return result.Succeeded ? _tokens.Create(user!) : Problem(result);
+        return result.Succeeded ? await _sessions.StartAsync(user!) : Problem(result);
     }
 }

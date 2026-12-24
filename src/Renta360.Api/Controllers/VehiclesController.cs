@@ -11,8 +11,15 @@ namespace Renta360.Api.Controllers;
 public class VehiclesController : ApiControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly FileUrlSigner _signer;
+    private readonly TimeProvider _time;
 
-    public VehiclesController(AppDbContext db) => _db = db;
+    public VehiclesController(AppDbContext db, FileUrlSigner signer, TimeProvider time)
+    {
+        _db = db;
+        _signer = signer;
+        _time = time;
+    }
 
     [HttpGet]
     public async Task<List<VehicleDto>> List([FromQuery] string? q, [FromQuery] VehicleStatus? status, [FromQuery] VehicleCategory? category)
@@ -43,7 +50,8 @@ public class VehiclesController : ApiControllerBase
         return new VehicleDetailDto(v.ToDto(),
             rentals.Select(r => r.ToSummary()).ToList(),
             v.MaintenanceRecords.OrderByDescending(m => m.Date).Select(m => m.ToDto()).ToList(),
-            v.Damages.Where(d => !d.IsRepaired).OrderByDescending(d => d.CreatedAt).Select(d => d.ToDto()).ToList());
+            v.Damages.Where(d => !d.IsRepaired).OrderByDescending(d => d.CreatedAt).Select(d => d.ToDto(_signer)).ToList(),
+            v.Damages.Where(d => d.IsRepaired).OrderByDescending(d => d.RepairedAt ?? d.CreatedAt).Select(d => d.ToDto(_signer)).ToList());
     }
 
     [HttpPost, Authorize(Roles = Roles.AdminOrOffice)]
@@ -112,7 +120,11 @@ public class VehiclesController : ApiControllerBase
     {
         var d = await _db.Damages.FirstOrDefaultAsync(x => x.Id == damageId && x.VehicleId == id);
         if (d is null) return NotFound();
-        d.IsRepaired = true;
+        if (!d.IsRepaired)
+        {
+            d.IsRepaired = true;
+            d.RepairedAt = _time.GetLocalNow().DateTime;
+        }
         await _db.SaveChangesAsync();
         return NoContent();
     }

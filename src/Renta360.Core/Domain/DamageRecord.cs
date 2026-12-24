@@ -18,6 +18,12 @@ public class DamageRecord
     public DamageSeverity Severity { get; set; } = DamageSeverity.Minor;
     public InspectionStage DetectedAt { get; set; }
     public int? PhotoId { get; set; }
+
+    /// <summary>Hasarın fotoğraftaki yeri; sol üst köşeden 0-1 arası oran.</summary>
+    public double? MarkX { get; set; }
+    public double? MarkY { get; set; }
+
     public bool IsRepaired { get; set; }
+    public DateTime? RepairedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }

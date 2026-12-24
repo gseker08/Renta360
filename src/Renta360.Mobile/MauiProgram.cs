@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
+using Plugin.Maui.Biometric;
 using Renta360.Mobile.Controls;
 using Renta360.Mobile.Services;
 using Renta360.Mobile.ViewModels;
@@ -31,6 +32,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<AuthService>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
         builder.Services.AddSingleton<PhotoService>();
+        builder.Services.AddSingleton<IBiometric>(BiometricAuthenticationService.Default);
+        builder.Services.AddSingleton<BiometricService>();
         builder.Services.AddSingleton(sp => new ApiClient(new HttpClient(), sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<AuthService>()));
         builder.Services.AddSingleton<AppShell>();
 
@@ -54,6 +57,13 @@ public static class MauiProgram
         builder.Services.AddTransient<ChangePasswordPage>().AddTransient<ChangePasswordViewModel>();
         builder.Services.AddTransient<UsersPage>().AddTransient<UsersViewModel>();
         builder.Services.AddTransient<UserEditPage>().AddTransient<UserEditViewModel>();
+        builder.Services.AddTransient<DamagePage>().AddTransient<DamageViewModel>();
+        builder.Services.AddTransient<RentalEditPage>().AddTransient<RentalEditViewModel>();
+        builder.Services.AddTransient<ExtendPage>().AddTransient<ExtendViewModel>();
+        builder.Services.AddTransient<CompanyPage>().AddTransient<CompanyViewModel>();
+        builder.Services.AddTransient<VehicleDamagesPage>().AddTransient<VehicleDamagesViewModel>();
+        builder.Services.AddTransient<KabisPage>().AddTransient<KabisViewModel>();
+        builder.Services.AddTransient<UnlockPage>().AddTransient<UnlockViewModel>();
 
 #if DEBUG
         builder.Logging.AddDebug();
