@@ -50,9 +50,9 @@ public record NotificationItem(string Title, string Note, string? Plate, string 
         var now = DateTime.Now;
         var items = new List<NotificationItem>();
         items.AddRange(d.OverdueRentals.OrderBy(r => r.EndDate).Select(r =>
-            new NotificationItem("İadesi gecikti", $"{r.CustomerName}, {When(r.EndDate)}", r.Plate, "ic_car_blue.png", true, "rental", r.Id)));
+            new NotificationItem("İadesi gecikti", $"{When(r.EndDate)}, {r.CustomerName}", r.Plate, "ic_car_blue.png", true, "rental", r.Id)));
         items.AddRange(d.TodayPickups.Where(r => r.StartDate < now).OrderBy(r => r.StartDate).Select(r =>
-            new NotificationItem("Teslim saati geçti", $"{r.CustomerName}, {When(r.StartDate)}", r.Plate, "ic_key_ink.png", true, "rental", r.Id)));
+            new NotificationItem("Teslim saati geçti", $"{When(r.StartDate)}, {r.CustomerName}", r.Plate, "ic_key_ink.png", true, "rental", r.Id)));
         if (d.KabisReminders.Count > 0)
             items.Add(new NotificationItem($"{d.KabisReminders.Count} KABİS bildirimi bekliyor", "Yapılanları işaretlemek için dokunun", null, "ic_link_deep.png",
                 d.KabisReminders.Any(k => k.EventDate.Date < now.Date), "kabis", null));
