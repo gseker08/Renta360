@@ -68,7 +68,7 @@ public class ApiTests : IClassFixture<ApiFactory>
         }, Json)).Content.ReadFromJsonAsync<CustomerDto>(Json);
         var vehicle = await (await client.PostAsJsonAsync("/api/vehicles", new VehicleUpsertRequest
         {
-            Plate = "34 api 99", Brand = "Fiat", Model = "Egea", DailyRate = 1000, Mileage = 5000,
+            Plate = "34 api 99", Brand = "Fiat", Model = "Egea", Color = "Kırmızı", Category = VehicleCategory.Suv, DailyRate = 1000, Mileage = 5000,
         }, Json)).Content.ReadFromJsonAsync<VehicleDto>(Json);
         Assert.Equal("34 API 99", vehicle!.Plate);
 
@@ -84,6 +84,9 @@ public class ApiTests : IClassFixture<ApiFactory>
         var rental = await createRes.Content.ReadFromJsonAsync<RentalDetailDto>(Json);
         var id = rental!.Summary.Id;
         Assert.Equal(9, rental.MissingPickupAngles.Count);
+        // Liste ve detay ekranları aracı sınıfına ve rengine göre çizer.
+        Assert.Equal(VehicleCategory.Suv, rental.Summary.VehicleCategory);
+        Assert.Equal("Kırmızı", rental.Summary.VehicleColor);
 
         var early = await client.PostAsJsonAsync($"/api/rentals/{id}/deliver", new DeliverRequest(5000, FuelLevel.Full, true), Json);
         Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);

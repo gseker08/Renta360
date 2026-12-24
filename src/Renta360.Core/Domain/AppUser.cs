@@ -10,5 +10,9 @@ public class AppUser
     public string PasswordHash { get; set; } = "";
     public UserRole Role { get; set; } = UserRole.Office;
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Token'lara yazılır. Artırıldığında kullanıcının açık oturumları geçersiz olur.</summary>
+    public int TokenVersion { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }

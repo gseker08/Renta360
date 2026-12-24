@@ -4,20 +4,16 @@
        xmlns:views="clr-namespace:Renta360.Mobile.Views"
        x:Class="Renta360.Mobile.AppShell"
        Shell.FlyoutBehavior="Disabled"
-       Shell.BackgroundColor="{StaticResource Navy}"
-       Shell.ForegroundColor="White"
-       Shell.TitleColor="White"
-       Shell.TabBarBackgroundColor="White"
-       Shell.TabBarForegroundColor="{StaticResource Navy}"
-       Shell.TabBarTitleColor="{StaticResource Navy}"
-       Shell.TabBarUnselectedColor="#6B7280">
+       Shell.NavBarIsVisible="False"
+       Shell.TabBarIsVisible="False">
 
-    <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" Shell.NavBarIsVisible="False" Shell.TabBarIsVisible="False" />
+    <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" />
 
+    <!-- Sekme çubuğu yerine Controls/BottomNav kullanılır. -->
     <TabBar Route="main">
-        <ShellContent Route="today" Title="Bugün" Icon="tab_today.png" ContentTemplate="{DataTemplate views:TodayPage}" />
-        <ShellContent Route="rentals" Title="Kiralamalar" Icon="tab_rentals.png" ContentTemplate="{DataTemplate views:RentalsPage}" />
-        <ShellContent Route="vehicles" Title="Araçlar" Icon="tab_vehicles.png" ContentTemplate="{DataTemplate views:VehiclesPage}" />
-        <ShellContent Route="customers" Title="Müşteriler" Icon="tab_customers.png" ContentTemplate="{DataTemplate views:CustomersPage}" />
+        <ShellContent Route="today" Title="Bugün" ContentTemplate="{DataTemplate views:TodayPage}" />
+        <ShellContent Route="rentals" Title="Kiralamalar" ContentTemplate="{DataTemplate views:RentalsPage}" />
+        <ShellContent Route="vehicles" Title="Araçlar" ContentTemplate="{DataTemplate views:VehiclesPage}" />
+        <ShellContent Route="customers" Title="Müşteriler" ContentTemplate="{DataTemplate views:CustomersPage}" />
     </TabBar>
 </Shell>

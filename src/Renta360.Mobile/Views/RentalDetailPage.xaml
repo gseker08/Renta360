@@ -3,142 +3,165 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
              xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
              x:Class="Renta360.Mobile.Views.RentalDetailPage"
              x:DataType="vm:RentalDetailViewModel"
-             Title="{Binding Detail.Summary.ContractNumber}">
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="PDF" Command="{Binding ShareContractCommand}" />
-    </ContentPage.ToolbarItems>
-    <Grid RowDefinitions="*,Auto">
-        <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding LoadCommand}">
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,14" Spacing="10">
+            <ctl:PageHeader Title="{Binding Detail.Summary.ContractNumber}" Subtitle="Kira sözleşmesi" TitleSize="17">
+                <Border Style="{StaticResource Badge}" BackgroundColor="{Binding Detail.Summary.Status, Converter={StaticResource StatusColor}}">
+                    <Label Text="{Binding StatusText}" TextColor="{Binding Detail.Summary.Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" Style="{StaticResource BadgeText}" />
+                </Border>
+            </ctl:PageHeader>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenVehicleCommand}" />
+                </Grid.GestureRecognizers>
+                <VerticalStackLayout>
+                    <Label Text="{Binding Detail.Summary.VehicleName}" Style="{StaticResource H1}" LineBreakMode="TailTruncation" />
+                    <Label Text="{Binding VehicleText}" Style="{StaticResource OnBlue}" />
+                </VerticalStackLayout>
+                <ctl:PlateView Grid.Column="1" Text="{Binding Detail.Vehicle.Plate}" Size="15" VerticalOptions="Start" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <RefreshView Grid.Row="1" IsRefreshing="{Binding IsBusy}" Command="{Binding LoadCommand}">
             <ScrollView>
-                <VerticalStackLayout Spacing="12" Padding="0,0,0,16">
-                    <!-- Başlık -->
-                    <VerticalStackLayout Style="{StaticResource HeaderBox}" Spacing="4">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="{Binding Detail.Summary.ContractNumber}" Style="{StaticResource OnDarkMuted}" />
-                            <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{Binding Detail.Summary.Status, Converter={StaticResource StatusColor}}">
-                                <Label Text="{Binding StatusText}" FontSize="11" FontAttributes="Bold" />
-                            </Border>
+                <VerticalStackLayout Spacing="12" Padding="0,0,0,20" SafeAreaEdges="None">
+                    <VerticalStackLayout BackgroundColor="{StaticResource Blue}" Padding="0,0,0,14" Spacing="6" SafeAreaEdges="None">
+                        <ctl:CarView x:Name="Car" WidthRequest="230" HeightRequest="82" HorizontalOptions="Center"
+                                     Category="{Binding Detail.Vehicle.Category, FallbackValue=Compact}" ColorName="{Binding Detail.Vehicle.Color}" />
+                        <ctl:StationsView Status="{Binding Detail.Summary.Status, FallbackValue=Reserved}" SemanticProperties.Description="{Binding StatusText}" />
+                        <Grid ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto">
+                            <Label Text="Rezervasyon" TextColor="White" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalTextAlignment="Center" />
+                            <Label Grid.Column="1" Text="Teslim" TextColor="White" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalTextAlignment="Center" />
+                            <Label Grid.Column="2" Text="Kirada" TextColor="White" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalTextAlignment="Center" />
+                            <Label Grid.Column="3" Text="İade" TextColor="White" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalTextAlignment="Center" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding Detail.Summary.StartDate, StringFormat='{0:d MMM HH:mm}'}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
+                            <Label Grid.Row="1" Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
+                            <Label Grid.Row="1" Grid.Column="3" Text="{Binding Detail.Summary.EndDate, StringFormat='{0:d MMM HH:mm}'}" Style="{StaticResource OnBlue}" FontSize="11" HorizontalTextAlignment="Center" />
                         </Grid>
-                        <Label Text="{Binding Detail.Vehicle.DisplayName}" Style="{StaticResource OnDark}" FontSize="20" FontAttributes="Bold" />
-                        <Label Style="{StaticResource OnDarkMuted}">
-                            <Label.FormattedText>
-                                <FormattedString>
-                                    <Span Text="{Binding Detail.Summary.StartDate, StringFormat='{0:dd MMM HH:mm}'}" />
-                                    <Span Text=" → " />
-                                    <Span Text="{Binding Detail.Summary.EndDate, StringFormat='{0:dd MMM HH:mm}'}" />
-                                    <Span Text=" · " />
-                                    <Span Text="{Binding Detail.Days}" />
-                                    <Span Text=" gün" />
-                                </FormattedString>
-                            </Label.FormattedText>
-                        </Label>
-                        <Label Text="Gecikmede!" TextColor="{StaticResource Accent}" FontAttributes="Bold" IsVisible="{Binding Detail.Summary.IsOverdue}" />
                     </VerticalStackLayout>
 
-                    <!-- Müşteri -->
-                    <Border Style="{StaticResource Card}" Margin="16,0">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                            <VerticalStackLayout>
-                                <Label Text="Müşteri" Style="{StaticResource FieldLabel}" />
-                                <Label Text="{Binding Detail.Customer.FullName}" FontAttributes="Bold" />
-                                <Label Text="{Binding Detail.Customer.Phone}" Style="{StaticResource Muted}" />
-                                <VerticalStackLayout.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding OpenCustomerCommand}" />
-                                </VerticalStackLayout.GestureRecognizers>
-                            </VerticalStackLayout>
-                            <Button Grid.Column="1" Text="Ara" Style="{StaticResource OutlineButton}" Command="{Binding CallCommand}" VerticalOptions="Center" />
-                            <Button Grid.Column="2" Text="WhatsApp" Style="{StaticResource OutlineButton}" Command="{Binding WhatsAppCommand}" VerticalOptions="Center" />
-                        </Grid>
+                    <Border Style="{StaticResource Card}" BackgroundColor="{StaticResource DangerBg}" Margin="16,0" IsVisible="{Binding Detail.Summary.IsOverdue}">
+                        <Label Text="{Binding Detail.Summary.EndDate, Converter={StaticResource Overdue}}" TextColor="{StaticResource DangerDark}" FontFamily="{StaticResource Bold}" />
                     </Border>
 
-                    <!-- Araç -->
-                    <Border Style="{StaticResource Card}" Margin="16,0">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding OpenVehicleCommand}" />
-                        </Border.GestureRecognizers>
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
-                            <Label Grid.ColumnSpan="2" Text="Araç teslim bilgileri" Style="{StaticResource FieldLabel}" />
-                            <Label Grid.Row="1" Text="Çıkış km" Style="{StaticResource Muted}" />
-                            <Label Grid.Row="1" Grid.Column="1" Text="Dönüş km" Style="{StaticResource Muted}" />
-                            <Label Grid.Row="2" Text="{Binding Detail.PickupMileage, StringFormat='{0:N0}', TargetNullValue='—'}" FontAttributes="Bold" />
-                            <Label Grid.Row="2" Grid.Column="1" Text="{Binding Detail.ReturnMileage, StringFormat='{0:N0}', TargetNullValue='—'}" FontAttributes="Bold" />
-                            <Label Grid.Row="3" Style="{StaticResource Muted}">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="Yakıt: " />
-                                        <Span Text="{Binding Detail.PickupFuel, Converter={StaticResource EnumDisplay}, TargetNullValue='—'}" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
-                            <Label Grid.Row="3" Grid.Column="1" Style="{StaticResource Muted}">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="Yakıt: " />
-                                        <Span Text="{Binding Detail.ReturnFuel, Converter={StaticResource EnumDisplay}, TargetNullValue='—'}" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
+                    <!-- Müşteri -->
+                    <Border Style="{StaticResource Card}" Margin="16,0" ctl:Motion.Rise="40">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCustomerCommand}" />
+                            </Grid.GestureRecognizers>
+                            <Border Style="{StaticResource Avatar}">
+                                <Label Text="{Binding Detail.Customer.FullName, Converter={StaticResource Initials}}" FontFamily="{StaticResource Wide}" TextColor="{StaticResource Deep}" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="{Binding Detail.Customer.FullName}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Detail.Customer.Phone}" Style="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="2" ImageSource="ic_phone_deep.png" BackgroundColor="{StaticResource Tint}" Padding="0" WidthRequest="46" HeightRequest="46" MinimumHeightRequest="46"
+                                    Command="{Binding CallCommand}" SemanticProperties.Description="Müşteriyi ara" />
+                            <Button Grid.Column="3" ImageSource="ic_chat_green.png" BackgroundColor="{StaticResource SuccessBg}" Padding="0" WidthRequest="46" HeightRequest="46" MinimumHeightRequest="46"
+                                    Command="{Binding WhatsAppCommand}" SemanticProperties.Description="WhatsApp ile yaz" />
                         </Grid>
                     </Border>
 
                     <!-- Ücret ve bakiye -->
-                    <Border Style="{StaticResource Card}" Margin="16,0">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="Ücret" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Card}" Margin="16,0" Padding="14" ctl:Motion.Rise="110">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout>
+                                    <Label Text="Kalan tutar" Style="{StaticResource Muted}" />
+                                    <Label Text="{Binding Detail.Summary.Balance, Converter={StaticResource Money}}" Style="{StaticResource Figure}" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="Tahsilat" ImageSource="ic_plus_white.png" ContentLayout="Left,4" VerticalOptions="End" Command="{Binding AddPaymentCommand}" />
+                            </Grid>
+                            <ctl:MeterBar HeightRequest="12" Value="{Binding PaidRatio}" />
                             <Grid ColumnDefinitions="*,Auto">
                                 <Label Style="{StaticResource Muted}">
                                     <Label.FormattedText>
                                         <FormattedString>
-                                            <Span Text="{Binding Detail.Days}" />
-                                            <Span Text=" gün × " />
-                                            <Span Text="{Binding Detail.DailyRate, Converter={StaticResource Money}}" />
+                                            <Span Text="{Binding Detail.PaidAmount, Converter={StaticResource Money}}" TextColor="{StaticResource Success}" FontFamily="{StaticResource Bold}" />
+                                            <Span Text=" tahsil edildi" />
                                         </FormattedString>
                                     </Label.FormattedText>
                                 </Label>
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Detail.Discount, Converter={StaticResource Positive}}">
-                                <Label Text="İndirim" Style="{StaticResource Muted}" />
-                                <Label Grid.Column="1" Text="{Binding Detail.Discount, Converter={StaticResource Money}}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Detail.ExtraCharges, Converter={StaticResource Positive}}">
-                                <Label Text="Ek ücretler" Style="{StaticResource Muted}" />
-                                <Label Grid.Column="1" Text="{Binding Detail.ExtraCharges, Converter={StaticResource Money}}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="Toplam" Style="{StaticResource Strong}" />
-                                <Label Grid.Column="1" Text="{Binding Detail.Summary.TotalAmount, Converter={StaticResource Money}}" Style="{StaticResource Strong}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="Ödenen" Style="{StaticResource Muted}" />
-                                <Label Grid.Column="1" Text="{Binding Detail.PaidAmount, Converter={StaticResource Money}}" TextColor="{StaticResource Success}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="Kalan" Style="{StaticResource Strong}" />
-                                <Label Grid.Column="1" Text="{Binding Detail.Summary.Balance, Converter={StaticResource Money}}" Style="{StaticResource Strong}" TextColor="{StaticResource Danger}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="Depozito (alınan / tutulan)" Style="{StaticResource Muted}" />
                                 <Label Grid.Column="1" Style="{StaticResource Muted}">
                                     <Label.FormattedText>
                                         <FormattedString>
-                                            <Span Text="{Binding Detail.Deposit, Converter={StaticResource Money}}" />
-                                            <Span Text=" / " />
-                                            <Span Text="{Binding Detail.DepositHeld, Converter={StaticResource Money}}" />
+                                            <Span Text="Toplam " />
+                                            <Span Text="{Binding Detail.Summary.TotalAmount, Converter={StaticResource Money}}" TextColor="{StaticResource Ink}" FontFamily="{StaticResource Bold}" />
                                         </FormattedString>
                                     </Label.FormattedText>
                                 </Label>
                             </Grid>
-                            <Button Text="+ Ödeme / depozito ekle" Style="{StaticResource OutlineButton}" Command="{Binding AddPaymentCommand}" Margin="0,6,0,0" />
+                            <BoxView Style="{StaticResource Separator}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding DurationText, StringFormat='{0} × günlük ücret'}" Style="{StaticResource Muted}" />
+                                <Label Grid.Column="1" Text="{Binding Detail.DailyRate, Converter={StaticResource Money}}" FontFamily="{StaticResource Bold}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Detail.Discount, Converter={StaticResource Positive}}">
+                                <Label Text="İndirim" Style="{StaticResource Muted}" />
+                                <Label Grid.Column="1" Text="{Binding Detail.Discount, Converter={StaticResource Money}}" FontFamily="{StaticResource Bold}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Detail.ExtraCharges, Converter={StaticResource Positive}}">
+                                <Label Text="Ek ücretler" Style="{StaticResource Muted}" />
+                                <Label Grid.Column="1" Text="{Binding Detail.ExtraCharges, Converter={StaticResource Money}}" FontFamily="{StaticResource Bold}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding DepositText}" Style="{StaticResource Muted}" />
+                                <Label Grid.Column="1" FontFamily="{StaticResource Bold}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding Detail.DepositHeld, Converter={StaticResource Money}}" />
+                                            <Span Text=" / " />
+                                            <Span Text="{Binding Detail.Deposit, Converter={StaticResource Money}}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </Grid>
                         </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Belgeler -->
+                    <Border Style="{StaticResource Card}" Margin="16,0" Padding="14,4" ctl:Motion.Rise="180">
+                        <VerticalStackLayout>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" MinimumHeightRequest="48">
+                                <Image Source="ic_doc_blue.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="Kira sözleşmesi (PDF)" FontFamily="{StaticResource SemiBold}" VerticalOptions="Center" />
+                                <Button Grid.Column="2" Text="Paylaş" Style="{StaticResource LinkButton}" Command="{Binding ShareContractCommand}" />
+                            </Grid>
+                            <BoxView Style="{StaticResource Separator}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="0,8">
+                                <Image Source="ic_link_muted.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="KABİS bildirimi" FontFamily="{StaticResource SemiBold}" />
+                                    <Label Text="{Binding KabisText}" Style="{StaticResource Muted}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Teslim ve iade bilgileri -->
+                    <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding IsActiveOrLater}">
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+                            <Label Grid.ColumnSpan="2" Text="Km ve yakıt" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                            <Label Grid.Row="1" Text="Teslimde" Style="{StaticResource Muted}" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="İadede" Style="{StaticResource Muted}" />
+                            <Label Grid.Row="2" Text="{Binding Detail.PickupMileage, StringFormat='{0:N0} km', TargetNullValue='—'}" Style="{StaticResource Strong}" />
+                            <Label Grid.Row="2" Grid.Column="1" Text="{Binding Detail.ReturnMileage, StringFormat='{0:N0} km', TargetNullValue='—'}" Style="{StaticResource Strong}" />
+                            <Label Grid.Row="3" Text="{Binding Detail.PickupFuel, Converter={StaticResource EnumDisplay}, StringFormat='Yakıt {0}', TargetNullValue='—'}" Style="{StaticResource Muted}" />
+                            <Label Grid.Row="3" Grid.Column="1" Text="{Binding Detail.ReturnFuel, Converter={StaticResource EnumDisplay}, StringFormat='Yakıt {0}', TargetNullValue='—'}" Style="{StaticResource Muted}" />
+                        </Grid>
                     </Border>
 
                     <!-- Ödemeler -->
                     <Border Style="{StaticResource Card}" Margin="16,0">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="Ödeme hareketleri" Style="{StaticResource FieldLabel}" />
-                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Payments}" Spacing="6">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Ödeme hareketleri" Style="{StaticResource H2}" />
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Payments}" Spacing="8">
                                 <BindableLayout.EmptyView>
                                     <Label Text="Henüz ödeme yok." Style="{StaticResource Muted}" />
                                 </BindableLayout.EmptyView>
@@ -146,18 +169,18 @@
                                     <DataTemplate x:DataType="c:PaymentDto">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <VerticalStackLayout>
-                                                <Label>
+                                                <Label Text="{Binding Type, Converter={StaticResource EnumDisplay}}" FontFamily="{StaticResource SemiBold}" />
+                                                <Label Style="{StaticResource Muted}" FontSize="12">
                                                     <Label.FormattedText>
                                                         <FormattedString>
-                                                            <Span Text="{Binding Type, Converter={StaticResource EnumDisplay}}" />
-                                                            <Span Text=" · " />
                                                             <Span Text="{Binding Method, Converter={StaticResource EnumDisplay}}" />
+                                                            <Span Text=", " />
+                                                            <Span Text="{Binding Date, StringFormat='{0:dd.MM.yyyy HH:mm}'}" />
                                                         </FormattedString>
                                                     </Label.FormattedText>
                                                 </Label>
-                                                <Label Text="{Binding Date, StringFormat='{0:dd.MM.yyyy HH:mm}'}" Style="{StaticResource Muted}" FontSize="12" />
                                             </VerticalStackLayout>
-                                            <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Money}}" FontAttributes="Bold" VerticalOptions="Center" />
+                                            <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Money}}" Style="{StaticResource Strong}" VerticalOptions="Center" />
                                         </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
@@ -168,50 +191,38 @@
                     <!-- Kanıtlar -->
                     <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding IsActiveOrLater}">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="Teslim / iade kanıtları" Style="{StaticResource FieldLabel}" />
-                            <Label Text="{Binding KabisText}" Style="{StaticResource Muted}" />
-                            <Label Style="{StaticResource Muted}">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="Müşteri imzası: " />
-                                        <Span Text="{Binding Detail.SignedAt, StringFormat='{0:dd.MM.yyyy HH:mm}', TargetNullValue='yok'}" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
+                            <Label Text="Teslim ve iade kanıtları" Style="{StaticResource H2}" />
+                            <Label Text="{Binding Detail.SignedAt, StringFormat='Müşteri imzası: {0:dd.MM.yyyy HH:mm}', TargetNullValue='Müşteri imzası yok'}" Style="{StaticResource Muted}" />
                             <FlexLayout BindableLayout.ItemsSource="{Binding Detail.Photos}" Wrap="Wrap" JustifyContent="Start">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:PhotoDto">
-                                        <VerticalStackLayout WidthRequest="98" Margin="0,0,6,6">
-                                            <Image Source="{Binding Url}" HeightRequest="70" Aspect="AspectFill" />
-                                            <Label FontSize="10" Style="{StaticResource Muted}">
-                                                <Label.FormattedText>
-                                                    <FormattedString>
-                                                        <Span Text="{Binding Stage, Converter={StaticResource EnumDisplay}}" />
-                                                        <Span Text=" · " />
-                                                        <Span Text="{Binding Angle, Converter={StaticResource EnumDisplay}}" />
-                                                    </FormattedString>
-                                                </Label.FormattedText>
-                                            </Label>
+                                        <VerticalStackLayout WidthRequest="98" Margin="0,0,8,8" Spacing="2">
+                                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" HeightRequest="72" BackgroundColor="{StaticResource Line}">
+                                                <Image Source="{Binding Url}" Aspect="AspectFill" />
+                                            </Border>
+                                            <Label Text="{Binding Angle, Converter={StaticResource EnumDisplay}}" Style="{StaticResource Muted}" FontSize="11" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding Stage, Converter={StaticResource EnumDisplay}}" FontFamily="{StaticResource Bold}" FontSize="11" />
                                         </VerticalStackLayout>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </FlexLayout>
-                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Damages}" Spacing="4">
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Damages}" Spacing="6">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:DamageDto">
-                                        <Label TextColor="{StaticResource Warning}" FontSize="13">
-                                            <Label.FormattedText>
-                                                <FormattedString>
-                                                    <Span Text="⚠ " />
-                                                    <Span Text="{Binding Angle, Converter={StaticResource EnumDisplay}}" />
-                                                    <Span Text=": " />
-                                                    <Span Text="{Binding Description}" />
-                                                    <Span Text=" (" />
-                                                    <Span Text="{Binding Severity, Converter={StaticResource EnumDisplay}}" />
-                                                    <Span Text=")" />
-                                                </FormattedString>
-                                            </Label.FormattedText>
-                                        </Label>
+                                        <Border Style="{StaticResource Badge}" BackgroundColor="{StaticResource WarningBg}" Padding="12,8">
+                                            <VerticalStackLayout>
+                                                <Label TextColor="{StaticResource WarningText}" FontFamily="{StaticResource Bold}" FontSize="13">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding Angle, Converter={StaticResource EnumDisplay}}" />
+                                                            <Span Text=", " />
+                                                            <Span Text="{Binding Severity, Converter={StaticResource EnumDisplay}}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                                <Label Text="{Binding Description}" TextColor="{StaticResource WarningText}" FontSize="13" />
+                                            </VerticalStackLayout>
+                                        </Border>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </VerticalStackLayout>
@@ -219,10 +230,15 @@
                     </Border>
 
                     <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding Detail.Notes, Converter={StaticResource HasText}}">
-                        <VerticalStackLayout>
-                            <Label Text="Notlar" Style="{StaticResource FieldLabel}" />
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Notlar" Style="{StaticResource H2}" />
                             <Label Text="{Binding Detail.Notes}" />
-                            <Label Text="{Binding Detail.ReturnNotes}" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding Detail.ReturnNotes, Converter={StaticResource HasText}}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="İade notu" Style="{StaticResource H2}" />
+                            <Label Text="{Binding Detail.ReturnNotes}" />
                         </VerticalStackLayout>
                     </Border>
 
@@ -231,10 +247,12 @@
             </ScrollView>
         </RefreshView>
 
-        <Grid Grid.Row="1" BackgroundColor="White" Padding="16,12,16,20">
-            <Button Text="Teslim et (fotoğraf + imza)" Style="{StaticResource PrimaryButton}" Command="{Binding DeliverCommand}" IsVisible="{Binding CanDeliver}" />
-            <Button Text="İade al (hasar karşılaştırma)" Style="{StaticResource PrimaryButton}" Command="{Binding ReturnCommand}" IsVisible="{Binding CanReturn}" />
-            <Button Text="Sözleşme PDF'ini paylaş" Command="{Binding ShareContractCommand}" IsVisible="{Binding IsCompleted}" />
-        </Grid>
+        <Border Grid.Row="2" Style="{StaticResource Footer}" IsVisible="{Binding HasAction}">
+            <Grid>
+                <Button Text="Teslimi başlat" ImageSource="ic_arrow_ink.png" Style="{StaticResource PrimaryButton}" Command="{Binding DeliverCommand}" IsVisible="{Binding CanDeliver}" />
+                <Button Text="İadeyi başlat" ImageSource="ic_arrow_ink.png" Style="{StaticResource PrimaryButton}" Command="{Binding ReturnCommand}" IsVisible="{Binding CanReturn}" />
+                <Button Text="Sözleşmeyi paylaş" Style="{StaticResource PrimaryButton}" Command="{Binding ShareContractCommand}" IsVisible="{Binding IsCompleted}" />
+            </Grid>
+        </Border>
     </Grid>
 </ContentPage>

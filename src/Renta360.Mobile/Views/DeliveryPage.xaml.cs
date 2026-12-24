@@ -12,6 +12,12 @@ public partial class DeliveryPage : ContentPage
         BindingContext = _vm = vm;
     }
 
+    protected override bool OnBackButtonPressed()
+    {
+        _vm.BackCommand.Execute(null);
+        return true;
+    }
+
     private void OnClearSignature(object? sender, EventArgs e) => SignaturePad.Clear();
 
     private async void OnSaveSignature(object? sender, EventArgs e)

@@ -21,6 +21,7 @@ public partial class CustomersViewModel : BaseViewModel
     [RelayCommand]
     public async Task LoadAsync()
     {
+        OnPropertyChanged(nameof(CanEdit));
         await RunAsync(async () =>
         {
             var list = await Api.GetCustomersAsync(Search);
@@ -44,7 +45,8 @@ public partial class CustomerDetailViewModel : BaseViewModel, IQueryAttributable
 
     public CustomerDetailViewModel(ApiClient api, IDialogService dialogs, AuthService auth) : base(api, dialogs) => _auth = auth;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(RiskText), nameof(RiskProgress), nameof(Initials), nameof(MaskedId), nameof(CanRent))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(RiskText), nameof(RiskProgress), nameof(Initials), nameof(MaskedId), nameof(CanRent),
+        nameof(IdLabel), nameof(SubTitle), nameof(RiskNote), nameof(RiskColor), nameof(LicenseText))]
     private CustomerDetailDto? _detail;
 
     public bool CanEdit => _auth.IsAdminOrOffice;
@@ -53,10 +55,42 @@ public partial class CustomerDetailViewModel : BaseViewModel, IQueryAttributable
 
     public string RiskText => Detail is null ? "" : Detail.Risk.Level switch
     {
-        RiskLevel.Low => $"Düşük · {Detail.Risk.Score}/100",
-        RiskLevel.Medium => $"Orta · {Detail.Risk.Score}/100",
-        _ => $"Yüksek · {Detail.Risk.Score}/100",
+        RiskLevel.Low => "Düşük risk",
+        RiskLevel.Medium => "Orta risk",
+        _ => "Yüksek risk",
     };
+
+    public Color RiskColor => Detail?.Risk.Level switch
+    {
+        RiskLevel.High => Controls.Palette.Danger,
+        RiskLevel.Medium => Color.FromArgb("#8A4B00"),
+        _ => Controls.Palette.Success,
+    };
+
+    /// <summary>Puanın nedeni tek cümlede: geç iade, hasar ve ödeme durumu.</summary>
+    public string RiskNote
+    {
+        get
+        {
+            if (Detail?.Risk is not { } r) return "";
+            var late = r.LateReturns == 0 ? "Geç iade yok" : $"{r.LateReturns} geç iade";
+            var damage = r.Damages == 0 ? "hasar yok" : $"{r.Damages} hasar";
+            var debt = r.OpenBalance > 0 ? "açık bakiyesi var" : "açık bakiye yok";
+            return $"{late}, {damage}, {debt}.";
+        }
+    }
+
+    public string SubTitle => Detail is null ? "" : $"{Detail.Customer.Type.GetDisplayName()}, {Detail.Customer.Phone}";
+    public string IdLabel => Detail?.Customer.Type == CustomerType.Corporate ? "Vergi no" : "T.C. kimlik no";
+
+    public string LicenseText
+    {
+        get
+        {
+            if (Detail?.Customer is not { } c || string.IsNullOrWhiteSpace(c.DriverLicenseNumber)) return "—";
+            return c.DriverLicenseDate is { } d ? $"{c.DriverLicenseNumber}, {d.Year}" : c.DriverLicenseNumber;
+        }
+    }
 
     public string Initials => Detail is null ? "" :
         $"{Detail.Customer.FirstName.FirstOrDefault()}{Detail.Customer.LastName.FirstOrDefault()}".ToUpper(App.Turkish);
@@ -68,9 +102,9 @@ public partial class CustomerDetailViewModel : BaseViewModel, IQueryAttributable
         {
             var c = Detail?.Customer;
             if (c is null) return "";
-            if (c.Type == CustomerType.Corporate) return $"Vergi No: {c.TaxNumber}";
+            if (c.Type == CustomerType.Corporate) return c.TaxNumber ?? "—";
             var id = c.IdentityNumber ?? "";
-            return id.Length == 11 ? $"T.C.: {id[..3]}•••••{id[8..]}" : $"T.C.: {id}";
+            return id.Length == 11 ? $"{id[..3]}•••••{id[8..]}" : id.Length == 0 ? "—" : id;
         }
     }
 

@@ -22,6 +22,9 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("customer", typeof(CustomerDetailPage));
         Routing.RegisterRoute("customeredit", typeof(CustomerEditPage));
         Routing.RegisterRoute("settings", typeof(SettingsPage));
+        Routing.RegisterRoute("changepassword", typeof(ChangePasswordPage));
+        Routing.RegisterRoute("users", typeof(UsersPage));
+        Routing.RegisterRoute("useredit", typeof(UserEditPage));
     }
 
     protected override async void OnAppearing()

@@ -41,6 +41,18 @@ public class ApiClient
         return login;
     }
 
+    /// <summary>Şifreyi değiştirir. Diğer cihazlardaki oturumlar kapanır, bu cihaz yeni token ile devam eder.</summary>
+    public async Task ChangePasswordAsync(string currentPassword, string newPassword) =>
+        await _auth.SaveAsync(await SendAsync<LoginResponse>(HttpMethod.Post, "/api/auth/change-password", new ChangePasswordRequest(currentPassword, newPassword)));
+
+    // ---- Kullanıcılar (yalnızca yönetici) ----
+    public Task<List<UserListItemDto>> GetUsersAsync() => SendAsync<List<UserListItemDto>>(HttpMethod.Get, "/api/users");
+    public Task<UserListItemDto> GetUserAsync(int id) => SendAsync<UserListItemDto>(HttpMethod.Get, $"/api/users/{id}");
+    public Task<UserListItemDto> CreateUserAsync(CreateUserRequest r) => SendAsync<UserListItemDto>(HttpMethod.Post, "/api/users", r);
+    public Task<UserListItemDto> UpdateUserAsync(int id, UpdateUserRequest r) => SendAsync<UserListItemDto>(HttpMethod.Put, $"/api/users/{id}", r);
+    public Task ResetUserPasswordAsync(int id, string newPassword) =>
+        SendAsync<object?>(HttpMethod.Post, $"/api/users/{id}/reset-password", new ResetPasswordRequest(newPassword));
+
     // ---- Pano ----
     public Task<DashboardDto> GetDashboardAsync() => SendAsync<DashboardDto>(HttpMethod.Get, "/api/dashboard");
 

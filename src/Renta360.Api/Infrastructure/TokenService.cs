@@ -17,6 +17,8 @@ public class JwtOptions
 
 public class TokenService
 {
+    public const string TokenVersionClaim = "tv";
+
     private readonly JwtOptions _options;
     private readonly TimeProvider _time;
 
@@ -36,6 +38,7 @@ public class TokenService
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim(TokenVersionClaim, user.TokenVersion.ToString()),
         };
         var creds = new SigningCredentials(new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_options.SigningKey)),
             SecurityAlgorithms.HmacSha256);

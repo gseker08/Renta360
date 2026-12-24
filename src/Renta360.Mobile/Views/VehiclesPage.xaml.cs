@@ -15,7 +15,6 @@ public partial class VehiclesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (!_vm.CanEdit) ToolbarItems.Clear();
         await _vm.LoadAsync();
     }
 }

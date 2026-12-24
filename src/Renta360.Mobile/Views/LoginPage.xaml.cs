@@ -9,4 +9,11 @@ public partial class LoginPage : ContentPage
         InitializeComponent();
         BindingContext = vm;
     }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        Car.DriveIn();
+        Lane.Roll();
+    }
 }

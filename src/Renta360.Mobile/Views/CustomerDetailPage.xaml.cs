@@ -8,6 +8,5 @@ public partial class CustomerDetailPage : ContentPage
     {
         InitializeComponent();
         BindingContext = vm;
-        if (!vm.CanEdit) ToolbarItems.Clear();
     }
 }

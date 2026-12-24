@@ -5,6 +5,14 @@ public record LoginRequest(string Email, string Password);
 public record UserDto(int Id, string FullName, string Email, UserRole Role);
 public record LoginResponse(string Token, DateTime ExpiresAt, UserDto User);
 
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+// ---- Kullanıcı yönetimi (yalnızca yönetici) ----
+public record UserListItemDto(int Id, string FullName, string Email, UserRole Role, bool IsActive, DateTime CreatedAt);
+public record CreateUserRequest(string FullName, string Email, UserRole Role, string Password);
+public record UpdateUserRequest(string FullName, string Email, UserRole Role, bool IsActive);
+public record ResetPasswordRequest(string NewPassword);
+
 // ---- Ortak ----
 public record ApiError(string Message, IReadOnlyList<string> Errors);
 public record PagedResult<T>(IReadOnlyList<T> Items, int Total);
@@ -96,7 +104,8 @@ public record RentalSummaryDto(
     int VehicleId, string Plate, string VehicleName,
     int CustomerId, string CustomerName, string CustomerPhone,
     string? PickupLocation, string? ReturnLocation,
-    decimal TotalAmount, decimal Balance, bool IsOverdue);
+    decimal TotalAmount, decimal Balance, bool IsOverdue,
+    VehicleCategory VehicleCategory = VehicleCategory.Compact, string? VehicleColor = null);
 
 public record PaymentDto(int Id, DateTime Date, decimal Amount, PaymentMethod Method, PaymentType Type, string? Description);
 

@@ -3,22 +3,32 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
              xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
              x:Class="Renta360.Mobile.Views.CustomersPage"
              x:DataType="vm:CustomersViewModel"
-             x:Name="Root"
-             Title="Müşteriler">
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="+ Müşteri" Command="{Binding AddCommand}" />
-    </ContentPage.ToolbarItems>
-    <Grid RowDefinitions="Auto,*">
-        <SearchBar Placeholder="Ad, telefon, T.C. veya vergi no" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" Margin="8,8,8,4" />
-        <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,Auto,*" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,16">
+            <ctl:PageHeader Title="Müşteriler" ShowBack="False">
+                <Button Text="Müşteri" ImageSource="ic_plus_white.png" ContentLayout="Left,4" Style="{StaticResource HeroButton}" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}" />
+            </ctl:PageHeader>
+            <Border Style="{StaticResource Field}" Padding="0">
+                <SearchBar Placeholder="Ad, telefon, T.C. veya vergi no" Text="{Binding Search}" SearchCommand="{Binding LoadCommand}" />
+            </Border>
+        </VerticalStackLayout>
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Items}" SelectionMode="None" Margin="16,0">
+                <CollectionView.Header>
+                    <BoxView HeightRequest="12" Color="Transparent" />
+                </CollectionView.Header>
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="120" Color="Transparent" />
+                </CollectionView.Footer>
                 <CollectionView.EmptyView>
-                    <Label Text="Müşteri bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,40" />
+                    <Label Text="Müşteri bulunamadı." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,60" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemsLayout>
-                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="c:CustomerDto">
@@ -26,21 +36,24 @@
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}" CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <VerticalStackLayout Spacing="2">
-                                    <Label Text="{Binding FullName}" FontAttributes="Bold" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Border Style="{StaticResource Avatar}">
+                                    <Label Text="{Binding FullName, Converter={StaticResource Initials}}" FontFamily="{StaticResource Wide}" TextColor="{StaticResource Deep}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                    <Label Text="{Binding FullName}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
                                     <Label Style="{StaticResource Muted}">
                                         <Label.FormattedText>
                                             <FormattedString>
-                                                <Span Text="{Binding Phone}" />
-                                                <Span Text=" · " />
                                                 <Span Text="{Binding Type, Converter={StaticResource EnumDisplay}}" />
+                                                <Span Text=", " />
+                                                <Span Text="{Binding Phone}" />
                                             </FormattedString>
                                         </Label.FormattedText>
                                     </Label>
                                 </VerticalStackLayout>
-                                <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="#FEE2E2" IsVisible="{Binding IsBlacklisted}" VerticalOptions="Center">
-                                    <Label Text="Kara liste" TextColor="{StaticResource Danger}" FontSize="11" FontAttributes="Bold" />
+                                <Border Grid.Column="2" Style="{StaticResource Badge}" BackgroundColor="{StaticResource DangerBg}" IsVisible="{Binding IsBlacklisted}">
+                                    <Label Text="Kara liste" TextColor="{StaticResource DangerDark}" Style="{StaticResource BadgeText}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -48,6 +61,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" Margin="0,30" />
+        <ctl:BottomNav Grid.Row="2" Current="customers" CanCreate="{Binding CanEdit}" VerticalOptions="End" />
+        <ActivityIndicator Grid.Row="2" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Start" HorizontalOptions="Center" Margin="0,30" />
     </Grid>
 </ContentPage>

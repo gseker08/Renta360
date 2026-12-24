@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
+             xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
+             x:Class="Renta360.Mobile.Views.UserEditPage"
+             x:DataType="vm:UserEditViewModel"
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*,Auto" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,16">
+            <ctl:PageHeader Title="{Binding Title}" Subtitle="{Binding Subtitle}" />
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,10,16,24" Spacing="4">
+                <VerticalStackLayout>
+                    <Label Text="Ad soyad" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding FullName}" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout>
+                    <Label Text="E-posta (girişte kullanılır)" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Email}" Keyboard="Email" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout IsVisible="{Binding IsNew}">
+                    <Label Text="İlk şifre (en az 8 karakter)" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Password}" IsPassword="True" />
+                    </Border>
+                </VerticalStackLayout>
+                <Label Text="Rol" Style="{StaticResource H2}" Margin="0,14,0,0" />
+                <Border Style="{StaticResource Field}" BackgroundColor="{StaticResource Track}" Padding="4" StrokeShape="RoundRectangle 18">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                        <Button Grid.Column="0" Text="{Binding Roles[0].Name}" BackgroundColor="{Binding Roles[0].Background}" TextColor="{Binding Roles[0].TextColor}" CornerRadius="14" Padding="0" Command="{Binding SelectRoleCommand}" CommandParameter="{Binding Roles[0]}" />
+                        <Button Grid.Column="1" Text="{Binding Roles[1].Name}" BackgroundColor="{Binding Roles[1].Background}" TextColor="{Binding Roles[1].TextColor}" CornerRadius="14" Padding="0" Command="{Binding SelectRoleCommand}" CommandParameter="{Binding Roles[1]}" />
+                        <Button Grid.Column="2" Text="{Binding Roles[2].Name}" BackgroundColor="{Binding Roles[2].Background}" TextColor="{Binding Roles[2].TextColor}" CornerRadius="14" Padding="0" Command="{Binding SelectRoleCommand}" CommandParameter="{Binding Roles[2]}" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,8,0,0">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Permissions}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PermissionLine">
+                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="8" MinimumHeightRequest="38">
+                                    <Image Source="ic_check_green.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" IsVisible="{Binding Allowed}" />
+                                    <BoxView Color="{StaticResource MutedColor}" WidthRequest="8" HeightRequest="2" VerticalOptions="Center" HorizontalOptions="Center" IsVisible="{Binding Denied}" />
+                                    <Label Grid.Column="1" Text="{Binding Text}" TextColor="{Binding TextColor}" FontFamily="{StaticResource SemiBold}" VerticalOptions="Center" />
+                                    <Label Grid.Column="2" Text="{Binding State}" TextColor="{Binding TextColor}" FontSize="12" VerticalOptions="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0" IsVisible="{Binding IsExisting}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Hesap aktif" Style="{StaticResource Strong}" />
+                                <Label Text="Kapatılırsa oturumu hemen sonlanır" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding IsActive}" OnColor="{StaticResource Success}" VerticalOptions="Center" SemanticProperties.Description="Hesap aktif" />
+                        </Grid>
+                        <BoxView Style="{StaticResource Separator}" />
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="48">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ResetPasswordCommand}" />
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Şifreyi sıfırla" Style="{StaticResource Strong}" />
+                                <Label Text="Yeni şifreyi siz belirleyip iletirsiniz" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Image Grid.Column="1" Source="ic_chev_muted.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+        <Border Grid.Row="2" Style="{StaticResource Footer}">
+            <Grid>
+                <Button Text="Kaydet" ImageSource="ic_check_ink.png" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+            </Grid>
+        </Border>
+        <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" HorizontalOptions="Center" />
+    </Grid>
+</ContentPage>

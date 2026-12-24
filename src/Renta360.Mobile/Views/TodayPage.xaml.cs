@@ -17,6 +17,4 @@ public partial class TodayPage : ContentPage
         base.OnAppearing();
         await _vm.LoadAsync();
     }
-
-    private async void OnSettingsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("settings");
 }

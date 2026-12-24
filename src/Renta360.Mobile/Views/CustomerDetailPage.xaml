@@ -3,148 +3,139 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Renta360.Mobile.ViewModels"
              xmlns:c="clr-namespace:Renta360.Contracts;assembly=Renta360.Contracts"
+             xmlns:ctl="clr-namespace:Renta360.Mobile.Controls"
              x:Class="Renta360.Mobile.Views.CustomerDetailPage"
              x:DataType="vm:CustomerDetailViewModel"
-             x:Name="Root"
-             Title="Müşteri">
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Düzenle" Command="{Binding EditCommand}" />
-    </ContentPage.ToolbarItems>
-    <RefreshView IsRefreshing="{Binding IsBusy}" Command="{Binding LoadCommand}">
-        <ScrollView>
-            <VerticalStackLayout Spacing="12" Padding="0,0,0,16">
-                <VerticalStackLayout Style="{StaticResource HeaderBox}" Spacing="8">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Border WidthRequest="52" HeightRequest="52" StrokeShape="RoundRectangle 26" BackgroundColor="{StaticResource Accent}" StrokeThickness="0">
-                            <Label Text="{Binding Initials}" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource Navy}" HorizontalOptions="Center" VerticalOptions="Center" />
+             x:Name="Root">
+    <Grid RowDefinitions="Auto,*" SafeAreaEdges="None">
+        <VerticalStackLayout Style="{StaticResource Hero}" Padding="16,12,16,12">
+            <ctl:PageHeader Title="Müşteri">
+                <Button Text="Düzenle" Style="{StaticResource HeroButton}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
+            </ctl:PageHeader>
+        </VerticalStackLayout>
+        <RefreshView Grid.Row="1" IsRefreshing="{Binding IsBusy}" Command="{Binding LoadCommand}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="14" Padding="0,0,0,28" SafeAreaEdges="None">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" BackgroundColor="{StaticResource Blue}" Padding="16,2,16,46" SafeAreaEdges="None">
+                        <Border Style="{StaticResource Avatar}" WidthRequest="72" HeightRequest="72" BackgroundColor="White" StrokeShape="RoundRectangle 24">
+                            <Label Text="{Binding Initials}" FontFamily="{StaticResource Wide}" FontSize="24" TextColor="{StaticResource Deep}" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                            <Label Text="{Binding Detail.Customer.FullName}" Style="{StaticResource OnDark}" FontSize="18" FontAttributes="Bold" />
-                            <Label Text="{Binding Detail.Customer.Phone}" Style="{StaticResource OnDarkMuted}" />
+                            <Label Text="{Binding Detail.Customer.FullName}" Style="{StaticResource H1}" MaxLines="2" LineBreakMode="TailTruncation" />
+                            <Label Text="{Binding SubTitle}" Style="{StaticResource OnBlue}" />
                         </VerticalStackLayout>
                     </Grid>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button Text="Ara" Style="{StaticResource OutlineButton}" BackgroundColor="Transparent" TextColor="White" BorderColor="White" Command="{Binding CallCommand}" />
-                        <Button Grid.Column="1" Text="WhatsApp" Style="{StaticResource OutlineButton}" BackgroundColor="Transparent" TextColor="White" BorderColor="White" Command="{Binding WhatsAppCommand}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="16,-44,16,0">
+                        <Button Text="Ara" ImageSource="ic_phone_deep.png" ContentLayout="Top,2" BackgroundColor="White" TextColor="{StaticResource Ink}" HeightRequest="64" CornerRadius="18" Padding="6,8" FontSize="14" Command="{Binding CallCommand}" />
+                        <Button Grid.Column="1" Text="WhatsApp" ImageSource="ic_chat_green.png" ContentLayout="Top,2" BackgroundColor="White" TextColor="{StaticResource Ink}" HeightRequest="64" CornerRadius="18" Padding="6,8" FontSize="14" Command="{Binding WhatsAppCommand}" />
+                        <Button Grid.Column="2" Text="Kirala" ImageSource="ic_key_ink.png" ContentLayout="Top,2" BackgroundColor="{StaticResource Amber}" TextColor="{StaticResource Ink}" HeightRequest="64" CornerRadius="18" Padding="6,8" FontSize="14" Command="{Binding RentCommand}" IsVisible="{Binding CanRent}" />
                     </Grid>
-                </VerticalStackLayout>
-
-                <Border Style="{StaticResource Card}" Margin="16,0" BackgroundColor="#FEE2E2" IsVisible="{Binding Detail.Customer.IsBlacklisted}">
-                    <Label Text="Bu müşteri kara listede. Yeni kiralama yapılamaz." TextColor="{StaticResource Danger}" FontAttributes="Bold" />
-                </Border>
-
-                <!-- Risk skoru -->
-                <Border Style="{StaticResource Card}" Margin="16,0">
-                    <VerticalStackLayout Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="Müşteri risk skoru" Style="{StaticResource FieldLabel}" />
-                            <Label Grid.Column="1" Text="{Binding RiskText}" FontAttributes="Bold" />
-                        </Grid>
-                        <ProgressBar Progress="{Binding RiskProgress}" ProgressColor="{StaticResource Warning}" />
-                        <Grid ColumnDefinitions="*,*,*,*" Margin="0,4,0,0">
-                            <VerticalStackLayout>
-                                <Label Text="{Binding Detail.Risk.RentalCount}" FontAttributes="Bold" HorizontalOptions="Center" />
-                                <Label Text="Kiralama" Style="{StaticResource Muted}" FontSize="11" HorizontalOptions="Center" />
+                    <Border Style="{StaticResource Card}" BackgroundColor="{StaticResource DangerBg}" Margin="16,0" IsVisible="{Binding Detail.Customer.IsBlacklisted}">
+                        <Label Text="Bu müşteri kara listede. Yeni kiralama yapılamaz." TextColor="{StaticResource DangerDark}" FontFamily="{StaticResource Bold}" />
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="16,0" Padding="16,14" ctl:Motion.Rise="60">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Detail.Risk.Score}" Style="{StaticResource Figure}" FontSize="38" LineHeight="0.9" TextColor="{Binding RiskColor}" />
+                                <Label Grid.Column="1" Text="/ 100 risk puanı" Style="{StaticResource Muted}" FontSize="14" VerticalOptions="End" Margin="0,0,0,5" />
+                                <Border Grid.Column="2" Style="{StaticResource Badge}" BackgroundColor="{StaticResource Background}">
+                                    <Label Text="{Binding RiskText}" TextColor="{Binding RiskColor}" Style="{StaticResource BadgeText}" FontSize="13" />
+                                </Border>
+                            </Grid>
+                            <ctl:MeterBar HeightRequest="18" Segments="20" Value="{Binding RiskProgress}" BarColor="{Binding RiskColor}" />
+                            <Label Text="{Binding RiskNote}" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="16,0" Padding="16,14">
+                        <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="18">
+                            <VerticalStackLayout Grid.Column="0">
+                                <Label Text="{Binding Detail.Risk.RentalCount}" FontFamily="{StaticResource Wide}" FontSize="17" LineBreakMode="NoWrap" />
+                                <Label Text="kiralama" Style="{StaticResource Muted}" FontSize="12" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Column="1">
-                                <Label Text="{Binding Detail.Risk.LateReturns}" FontAttributes="Bold" HorizontalOptions="Center" />
-                                <Label Text="Geç iade" Style="{StaticResource Muted}" FontSize="11" HorizontalOptions="Center" />
+                                <Label Text="{Binding Detail.TotalPaid, Converter={StaticResource Money}, ConverterParameter=short}" FontFamily="{StaticResource Wide}" FontSize="17" LineBreakMode="NoWrap" />
+                                <Label Text="toplam ödeme" Style="{StaticResource Muted}" FontSize="12" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Column="2">
-                                <Label Text="{Binding Detail.Risk.Damages}" FontAttributes="Bold" HorizontalOptions="Center" />
-                                <Label Text="Hasar" Style="{StaticResource Muted}" FontSize="11" HorizontalOptions="Center" />
-                            </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="3">
-                                <Label Text="{Binding Detail.Risk.OpenBalance, Converter={StaticResource Money}}" FontAttributes="Bold" HorizontalOptions="Center" />
-                                <Label Text="Açık bakiye" Style="{StaticResource Muted}" FontSize="11" HorizontalOptions="Center" />
+                                <Label Text="{Binding Detail.Risk.OpenBalance, Converter={StaticResource Money}, ConverterParameter=short}" FontFamily="{StaticResource Wide}" FontSize="17" LineBreakMode="NoWrap" />
+                                <Label Text="açık bakiye" Style="{StaticResource Muted}" FontSize="12" />
                             </VerticalStackLayout>
                         </Grid>
-                        <Label Style="{StaticResource Muted}" FontSize="12">
-                            <Label.FormattedText>
-                                <FormattedString>
-                                    <Span Text="Toplam ödeme: " />
-                                    <Span Text="{Binding Detail.TotalPaid, Converter={StaticResource Money}}" />
-                                </FormattedString>
-                            </Label.FormattedText>
-                        </Label>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Kimlik ve ehliyet -->
-                <Border Style="{StaticResource Card}" Margin="16,0">
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="2">
-                        <Label Text="T.C. / Vergi no" Style="{StaticResource FieldLabel}" />
-                        <Label Grid.Column="1" Text="Doğum tarihi" Style="{StaticResource FieldLabel}" />
-                        <Label Grid.Row="1" Text="{Binding MaskedId}" />
-                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding Detail.Customer.BirthDate, StringFormat='{0:dd.MM.yyyy}', TargetNullValue='—'}" />
-                        <Label Grid.Row="2" Text="Ehliyet no" Style="{StaticResource FieldLabel}" />
-                        <Label Grid.Row="2" Grid.Column="1" Text="Ehliyet tarihi" Style="{StaticResource FieldLabel}" />
-                        <Label Grid.Row="3" Text="{Binding Detail.Customer.DriverLicenseNumber, TargetNullValue='—'}" />
-                        <Label Grid.Row="3" Grid.Column="1" Text="{Binding Detail.Customer.DriverLicenseDate, StringFormat='{0:dd.MM.yyyy}', TargetNullValue='—'}" />
-                        <Label Grid.Row="4" Grid.ColumnSpan="2" Text="E-posta / adres" Style="{StaticResource FieldLabel}" />
-                        <VerticalStackLayout Grid.Row="5" Grid.ColumnSpan="2">
-                            <Label Text="{Binding Detail.Customer.Email}" />
-                            <Label Text="{Binding Detail.Customer.Address}" Style="{StaticResource Muted}" />
-                        </VerticalStackLayout>
-                    </Grid>
-                </Border>
-
-                <Button Text="Yeni kiralama başlat" Style="{StaticResource PrimaryButton}" Command="{Binding RentCommand}" IsVisible="{Binding CanRent}" Margin="16,0" />
-
-                <Border Style="{StaticResource Card}" Margin="16,0">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Kiralama geçmişi" Style="{StaticResource FieldLabel}" />
+                    </Border>
+                    <VerticalStackLayout Spacing="8" Margin="16,0">
+                        <Label Text="Kiralama geçmişi" Style="{StaticResource H2}" />
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Detail.Rentals}" Spacing="8">
                             <BindableLayout.EmptyView>
                                 <Label Text="Henüz kiralama yok." Style="{StaticResource Muted}" />
                             </BindableLayout.EmptyView>
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="c:RentalSummaryDto">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <Grid.GestureRecognizers>
+                                    <Border Style="{StaticResource Card}" Padding="12,10">
+                                        <Border.GestureRecognizers>
                                             <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenRentalCommand}" CommandParameter="{Binding .}" />
-                                        </Grid.GestureRecognizers>
-                                        <VerticalStackLayout>
-                                            <Label FontAttributes="Bold">
-                                                <Label.FormattedText>
-                                                    <FormattedString>
-                                                        <Span Text="{Binding Plate}" />
-                                                        <Span Text=" · " />
-                                                        <Span Text="{Binding VehicleName}" />
-                                                    </FormattedString>
-                                                </Label.FormattedText>
-                                            </Label>
-                                            <Label Style="{StaticResource Muted}" FontSize="12">
-                                                <Label.FormattedText>
-                                                    <FormattedString>
-                                                        <Span Text="{Binding StartDate, StringFormat='{0:dd.MM.yyyy}'}" />
-                                                        <Span Text=" – " />
-                                                        <Span Text="{Binding EndDate, StringFormat='{0:dd.MM.yyyy}'}" />
-                                                        <Span Text=" · " />
-                                                        <Span Text="{Binding Status, Converter={StaticResource EnumDisplay}}" />
-                                                    </FormattedString>
-                                                </Label.FormattedText>
-                                            </Label>
-                                        </VerticalStackLayout>
-                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                                            <Label Text="{Binding TotalAmount, Converter={StaticResource Money}}" HorizontalOptions="End" />
-                                            <Label Text="{Binding Balance, Converter={StaticResource Money}, StringFormat='Kalan {0}'}" TextColor="{StaticResource Danger}" FontSize="11"
-                                                   IsVisible="{Binding Balance, Converter={StaticResource Positive}}" HorizontalOptions="End" />
-                                        </VerticalStackLayout>
-                                    </Grid>
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <ctl:CarView OnWhite="True" WidthRequest="80" HeightRequest="29" VerticalOptions="Center" Category="{Binding VehicleCategory}" ColorName="{Binding VehicleColor}" />
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Label Text="{Binding VehicleName}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
+                                                <Label Style="{StaticResource Muted}" FontSize="12">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding StartDate, StringFormat='{0:d MMM yyyy}'}" />
+                                                            <Span Text=" – " />
+                                                            <Span Text="{Binding EndDate, StringFormat='{0:d MMM}'}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="2" VerticalOptions="Center">
+                                                <Label Text="{Binding TotalAmount, Converter={StaticResource Money}}" Style="{StaticResource Strong}" HorizontalOptions="End" />
+                                                <Label Text="{Binding Status, Converter={StaticResource EnumDisplay}}" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontFamily="{StaticResource Bold}" FontSize="12" HorizontalOptions="End" />
+                                                <Label Text="{Binding Balance, Converter={StaticResource Money}, StringFormat='Kalan {0}'}" TextColor="{StaticResource Danger}" FontSize="12" HorizontalOptions="End"
+                                                       IsVisible="{Binding Balance, Converter={StaticResource Positive}}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
-                </Border>
-
-                <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding Detail.Customer.Notes, Converter={StaticResource HasText}}">
-                    <VerticalStackLayout>
-                        <Label Text="Notlar" Style="{StaticResource FieldLabel}" />
-                        <Label Text="{Binding Detail.Customer.Notes}" />
-                    </VerticalStackLayout>
-                </Border>
-            </VerticalStackLayout>
-        </ScrollView>
-    </RefreshView>
+                    <Border Style="{StaticResource Card}" Margin="16,0" Padding="16,10">
+                        <VerticalStackLayout>
+                            <Grid ColumnDefinitions="Auto,*" MinimumHeightRequest="30">
+                                <Label Text="{Binding IdLabel}" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding MaskedId}" FontFamily="{StaticResource Bold}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="30">
+                                <Label Text="Telefon" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding Detail.Customer.Phone}" FontFamily="{StaticResource Bold}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="30">
+                                <Label Text="Ehliyet" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding LicenseText}" FontFamily="{StaticResource Bold}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="30">
+                                <Label Text="Doğum tarihi" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding Detail.Customer.BirthDate, StringFormat='{0:dd.MM.yyyy}', TargetNullValue='—'}" FontFamily="{StaticResource Bold}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="30">
+                                <Label Text="E-posta" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding Detail.Customer.Email, TargetNullValue='—'}" FontFamily="{StaticResource Bold}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" MinimumHeightRequest="30">
+                                <Label Text="Adres" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding Detail.Customer.Address, TargetNullValue='—'}" FontFamily="{StaticResource Bold}" HorizontalTextAlignment="End" VerticalOptions="Center" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding Detail.Customer.Notes, Converter={StaticResource HasText}}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Notlar" Style="{StaticResource H2}" />
+                            <Label Text="{Binding Detail.Customer.Notes}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </Grid>
 </ContentPage>

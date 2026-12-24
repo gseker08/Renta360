@@ -13,10 +13,12 @@
             <conv:StatusColorConverter x:Key="StatusColor" />
             <conv:MoneyConverter x:Key="Money" />
             <conv:PositiveConverter x:Key="Positive" />
-            <conv:StepProgressConverter x:Key="StepProgress" Steps="3" />
             <conv:NullableDateConverter x:Key="NullableDate" />
-            <conv:StepProgressConverter x:Key="StepProgress4" Steps="4" />
-            <conv:StepProgressConverter x:Key="StepProgress2" Steps="2" />
+            <conv:OverdueConverter x:Key="Overdue" />
+            <conv:RoleShortConverter x:Key="RoleShort" />
+            <conv:InitialsConverter x:Key="Initials" />
+            <conv:SelectedStrokeConverter x:Key="SelectedStroke" />
+            <conv:BoolColorConverter x:Key="BoolColor" />
             <conv:SelectedBackgroundConverter x:Key="SelectedBg" />
             <conv:SelectedTextColorConverter x:Key="SelectedText" />
             <toolkit:InvertedBoolConverter x:Key="Not" />

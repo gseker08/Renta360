@@ -31,6 +31,7 @@ public partial class VehiclesViewModel : BaseViewModel
     [RelayCommand]
     public async Task LoadAsync()
     {
+        OnPropertyChanged(nameof(CanEdit));
         SelectedFilter ??= Filters[0];
         await RunAsync(async () =>
         {
