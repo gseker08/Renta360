@@ -155,6 +155,9 @@ public class RentalChangeTests
         var tooMuch = await t.Rentals.ReturnAsync(r.Id, Start.AddDays(2), 10100, FuelLevel.Half, 0, null, charges,
             new SettlementRequest(1364, 0, PaymentMethod.Cash, 4000, PaymentMethod.Cash));
         Assert.False(tooMuch.Succeeded);
+        var longNote = await t.Rentals.ReturnAsync(r.Id, Start.AddDays(2), 10100, FuelLevel.Half, 0, null,
+            new[] { new ChargeDto(ChargeType.Toll, 214, new string('x', 301)) });
+        Assert.False(longNote.Succeeded);
         Assert.Equal(RentalStatus.Active, r.Status);
 
         var ok = await t.Rentals.ReturnAsync(r.Id, Start.AddDays(2), 10100, FuelLevel.Half, 0, null, charges,
@@ -162,6 +165,7 @@ public class RentalChangeTests
         Assert.True(ok.Succeeded, string.Join(" ", ok.Errors));
         Assert.Equal(864, r.ExtraCharges);
         Assert.Equal(2, r.Charges.Count);
+        Assert.Equal("1/4 depo", r.Charges.Single(c => c.Type == ChargeType.Fuel).Description);
         Assert.Equal(0, r.Balance);
         Assert.Equal(0, r.DepositHeld);
     }

@@ -34,10 +34,14 @@ public partial class TodayViewModel : BaseViewModel
 
     /// <summary>Günün teslim ve iadeleri, saat sırasıyla.</summary>
     public ObservableCollection<FlowItem> Flow { get; } = new();
-    public ObservableCollection<ExpiryAlertDto> Alerts { get; } = new();
+    public ObservableCollection<AlertItem> Alerts { get; } = new();
 
     public bool HasOverdue => Overdue.Count > 0;
     public bool HasAlerts => Alerts.Count > 0;
+    /// <summary>Zil üzerindeki sayı; Bildirimler ekranındaki satır sayısıyla aynıdır.</summary>
+    public string NotificationCount => Dashboard is null ? "" : NotificationItem.From(Dashboard).Count is var n and > 0 ? n > 99 ? "99+" : $"{n}" : "";
+    public bool HasNotifications => NotificationCount.Length > 0;
+    public string NotificationLabel => HasNotifications ? $"Bildirimler, {NotificationCount} bekleyen" : "Bildirimler";
     public bool HasKabis => Dashboard?.KabisReminders.Count > 0;
     public string KabisText => $"{Dashboard?.KabisReminders.Count ?? 0} KABİS bildirimi bekliyor";
     public string Initials => string.Concat((_auth.CurrentUser?.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]));
@@ -62,11 +66,14 @@ public partial class TodayViewModel : BaseViewModel
         {
             Dashboard = await Api.GetDashboardAsync();
             Fill(Overdue, Dashboard.OverdueRentals);
-            Fill(Alerts, Dashboard.ExpiryAlerts);
+            Fill(Alerts, Dashboard.ExpiryAlerts.Select(a => new AlertItem(a)));
             BuildFlow(Dashboard);
             OnPropertyChanged(nameof(HasOverdue));
             OnPropertyChanged(nameof(HasAlerts));
             OnPropertyChanged(nameof(HasKabis));
+            OnPropertyChanged(nameof(NotificationCount));
+            OnPropertyChanged(nameof(HasNotifications));
+            OnPropertyChanged(nameof(NotificationLabel));
             OnPropertyChanged(nameof(KabisText));
             OnPropertyChanged(nameof(CanCreateRental));
             OnPropertyChanged(nameof(Initials));
@@ -114,11 +121,14 @@ public partial class TodayViewModel : BaseViewModel
     private Task OpenKabisAsync() => GoToAsync("kabis");
 
     [RelayCommand]
+    private Task OpenNotificationsAsync() => GoToAsync("notifications");
+
+    [RelayCommand]
     private Task OpenSettingsAsync() => GoToAsync("settings");
 
     [RelayCommand]
-    private Task OpenVehicleAsync(ExpiryAlertDto alert) =>
-        GoToAsync("vehicle", new Dictionary<string, object> { ["id"] = alert.VehicleId });
+    private Task OpenVehicleAsync(AlertItem item) =>
+        GoToAsync("vehicle", new Dictionary<string, object> { ["id"] = item.Alert.VehicleId });
 
     [RelayCommand]
     private async Task CallAsync(RentalSummaryDto rental)
@@ -137,6 +147,13 @@ public partial class TodayViewModel : BaseViewModel
         target.Clear();
         foreach (var i in items) target.Add(i);
     }
+}
+
+/// <summary>Belge uyarısı satırı.</summary>
+public record AlertItem(ExpiryAlertDto Alert)
+{
+    public int Days => Math.Abs(Alert.DaysLeft);
+    public string Note => $"{(Alert.DaysLeft < 0 ? "gün geçti" : "gün kaldı")}, bitiş {Alert.Date.ToString("d MMMM", App.Turkish)}";
 }
 
 public record FlowTab(string Title, bool? IsPickup);

@@ -70,7 +70,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRec
     };
 
     public ObservableCollection<PhotoSlot> Slots { get; } = new(Enum.GetValues<PhotoAngle>().Select(a => new PhotoSlot(a)));
-    public ObservableCollection<DamageDto> ExistingDamages { get; } = new();
+    public ObservableCollection<DeliveryDamage> ExistingDamages { get; } = new();
 
     [ObservableProperty] private string _photoProgress = "0/9";
     [ObservableProperty] private bool _allPhotosTaken;
@@ -138,7 +138,7 @@ public partial class DeliveryViewModel : BaseViewModel, IQueryAttributable, IRec
     {
         var vehicle = await Api.GetVehicleAsync(Detail!.Vehicle.Id);
         ExistingDamages.Clear();
-        foreach (var d in vehicle.OpenDamages) ExistingDamages.Add(d);
+        foreach (var d in vehicle.OpenDamages) ExistingDamages.Add(new DeliveryDamage(d, _id));
     }
 
     public void Receive(DamagesChangedMessage message)
@@ -290,4 +290,10 @@ public partial class DocumentSlot : ObservableObject
 
     public bool IsDone => ImageUrl is not null;
     public string StatusText => IsUploading ? "Yükleniyor" : IsDone ? $"{TakenAt:HH:mm}" : "Çekilmedi";
+}
+
+/// <summary>Teslimde görünen açık hasar; önceki kiralamadan mı kaldı, bu teslimde mi eklendi yazar.</summary>
+public record DeliveryDamage(DamageDto Damage, int RentalId)
+{
+    public string Note => $"{Damage.Angle.GetDisplayName()}, {(Damage.RentalId == RentalId ? "bu teslimde eklendi" : Damage.RentalId is null ? "önceden kayıtlı" : "önceki kiralamadan")}";
 }

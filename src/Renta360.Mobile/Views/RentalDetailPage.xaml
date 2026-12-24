@@ -68,7 +68,6 @@
                         </Grid>
                     </Border>
 
-                    <Button Text="Rezervasyonu düzenle" Style="{StaticResource TintButton}" Margin="16,0" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
                     <Button Text="Süreyi uzat" Style="{StaticResource TintButton}" Margin="16,0" Command="{Binding ExtendCommand}" IsVisible="{Binding CanExtend}" />
 
                     <!-- Ücret ve bakiye -->
@@ -117,7 +116,14 @@
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="c:ChargeDto">
                                         <Grid ColumnDefinitions="*,Auto" Padding="12,0,0,0">
-                                            <Label Text="{Binding Type, Converter={StaticResource EnumDisplay}}" Style="{StaticResource Muted}" FontSize="12" />
+                                            <Label Style="{StaticResource Muted}" FontSize="12">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding Type, Converter={StaticResource EnumDisplay}}" />
+                                                        <Span Text="{Binding Description, StringFormat=', {0}', TargetNullValue=''}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
                                             <Label Grid.Column="1" Text="{Binding Amount, Converter={StaticResource Money}}" Style="{StaticResource Muted}" FontSize="12" />
                                         </Grid>
                                     </DataTemplate>
@@ -174,6 +180,11 @@
                             <Button Text="Bildirildi olarak işaretle" ImageSource="ic_check_deep.png" ContentLayout="Left,8" Style="{StaticResource TintButton}" Margin="0,2,0,10" Command="{Binding MarkKabisCommand}" IsVisible="{Binding CanMarkKabis}" />
                         </VerticalStackLayout>
                     </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="16,0" IsVisible="{Binding CanEdit}">
+                        <Button Text="Düzenle" Style="{StaticResource TintButton}" Command="{Binding EditCommand}" SemanticProperties.Description="Rezervasyonu düzenle" />
+                        <Button Grid.Column="1" Text="İptal et" Style="{StaticResource DangerButton}" Command="{Binding CancelCommand}" SemanticProperties.Description="Rezervasyonu iptal et" />
+                    </Grid>
 
                     <!-- Teslim ve iade bilgileri -->
                     <Border Style="{StaticResource Card}" Margin="16,0" IsVisible="{Binding IsActiveOrLater}">
@@ -296,8 +307,6 @@
                             <Label Text="{Binding Detail.ReturnNotes}" />
                         </VerticalStackLayout>
                     </Border>
-
-                    <Button Text="Rezervasyonu iptal et" Style="{StaticResource DangerButton}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" Margin="16,0" />
                 </VerticalStackLayout>
             </ScrollView>
         </RefreshView>

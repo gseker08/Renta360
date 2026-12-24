@@ -33,6 +33,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("company", typeof(CompanyPage));
         Routing.RegisterRoute("vehicledamages", typeof(VehicleDamagesPage));
         Routing.RegisterRoute("kabis", typeof(KabisPage));
+        Routing.RegisterRoute("notifications", typeof(NotificationsPage));
     }
 
     protected override async void OnAppearing()

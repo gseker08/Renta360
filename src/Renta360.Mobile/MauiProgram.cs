@@ -63,6 +63,7 @@ public static class MauiProgram
         builder.Services.AddTransient<CompanyPage>().AddTransient<CompanyViewModel>();
         builder.Services.AddTransient<VehicleDamagesPage>().AddTransient<VehicleDamagesViewModel>();
         builder.Services.AddTransient<KabisPage>().AddTransient<KabisViewModel>();
+        builder.Services.AddTransient<NotificationsPage>().AddTransient<NotificationsViewModel>();
         builder.Services.AddTransient<UnlockPage>().AddTransient<UnlockViewModel>();
 
 #if DEBUG
