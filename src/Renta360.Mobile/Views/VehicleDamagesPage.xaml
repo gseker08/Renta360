@@ -17,7 +17,12 @@
             <VerticalStackLayout Padding="16,14,16,24" Spacing="12">
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Açık hasarlar" Style="{StaticResource H2}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Açık hasarlar" Style="{StaticResource H2}" VerticalOptions="Center" />
+                            <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{StaticResource DangerBg}" IsVisible="{Binding Open.Count, Converter={StaticResource Positive}}">
+                                <Label Text="{Binding Open.Count}" TextColor="{StaticResource DangerDark}" Style="{StaticResource BadgeText}" />
+                            </Border>
+                        </Grid>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Open}" Spacing="10">
                             <BindableLayout.EmptyView>
                                 <Label Text="Açık hasar yok." Style="{StaticResource Muted}" />
@@ -46,7 +51,12 @@
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Onarılanlar" Style="{StaticResource H2}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Onarılanlar" Style="{StaticResource H2}" VerticalOptions="Center" />
+                            <Border Grid.Column="1" Style="{StaticResource Badge}" BackgroundColor="{StaticResource SuccessBg}" IsVisible="{Binding Repaired.Count, Converter={StaticResource Positive}}">
+                                <Label Text="{Binding Repaired.Count}" TextColor="{StaticResource SuccessDark}" Style="{StaticResource BadgeText}" />
+                            </Border>
+                        </Grid>
                         <VerticalStackLayout BindableLayout.ItemsSource="{Binding Repaired}" Spacing="10">
                             <BindableLayout.EmptyView>
                                 <Label Text="Onarılmış hasar yok." Style="{StaticResource Muted}" />

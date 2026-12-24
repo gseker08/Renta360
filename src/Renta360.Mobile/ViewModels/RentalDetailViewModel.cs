@@ -18,14 +18,13 @@ public partial class RentalDetailViewModel : BaseViewModel, IQueryAttributable, 
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanDeliver), nameof(CanReturn), nameof(CanCancel), nameof(StatusText),
+    [NotifyPropertyChangedFor(nameof(CanDeliver), nameof(CanReturn), nameof(StatusText),
         nameof(IsReservedOrLater), nameof(IsActiveOrLater), nameof(IsCompleted), nameof(KabisText), nameof(HasBalance), nameof(HasAction),
         nameof(PaidRatio), nameof(VehicleText), nameof(DepositText), nameof(DurationText), nameof(ReturnDate), nameof(CanEdit), nameof(CanExtend), nameof(CanMarkKabis), nameof(HasExtensions), nameof(DocumentsText))]
     private RentalDetailDto? _detail;
 
     public bool CanDeliver => Detail?.Summary.Status == RentalStatus.Reserved;
     public bool CanReturn => Detail?.Summary.Status == RentalStatus.Active;
-    public bool CanCancel => Detail?.Summary.Status == RentalStatus.Reserved && _auth.IsAdminOrOffice;
     public bool CanEdit => CanDeliver && _auth.IsAdminOrOffice;
     public bool CanExtend => CanReturn && _auth.IsAdminOrOffice;
     public bool HasExtensions => Detail?.Extensions.Count > 0;

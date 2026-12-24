@@ -173,6 +173,7 @@ public class RentalService
         if (returnMileage < (rental.PickupMileage ?? 0)) return OperationResult.Fail("Dönüş km, çıkış km'sinden küçük olamaz.");
         if (extraCharges < 0 || charges?.Any(c => c.Amount < 0) == true) return OperationResult.Fail("Ek ücret negatif olamaz.");
         if (charges?.Any(c => !Enum.IsDefined(c.Type)) == true) return OperationResult.Fail("Geçerli bir ek ücret türü seçin.");
+        if (charges?.Any(c => c.Description?.Trim().Length > 300) == true) return OperationResult.Fail("Ek ücret notu en fazla 300 karakter olabilir.");
         // Kalemler gönderildiyse toplam onlardan hesaplanır; yalnızca toplam gönderen istemci için tek "Diğer" kalemi yazılır.
         var items = charges is { Count: > 0 } ? charges.Where(c => c.Amount > 0).ToList()
             : extraCharges > 0 ? new List<ChargeDto> { new(ChargeType.Other, extraCharges, null) }

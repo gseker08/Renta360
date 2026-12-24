@@ -12,11 +12,14 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable, IRecip
 {
     private readonly PhotoService _photos;
     private int _id;
+    private string? _suggestedFuelNote;
 
     public ReturnViewModel(ApiClient api, IDialogService dialogs, PhotoService photos) : base(api, dialogs)
     {
         _photos = photos;
         WeakReferenceMessenger.Default.Register(this);
+        foreach (var line in ChargeLines)
+            line.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ChargeLine.Amount)) OnPropertyChanged(nameof(ExtraTotal)); };
     }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(StepText), nameof(StepTitle), nameof(PrimaryText))]
@@ -52,15 +55,30 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable, IRecip
     [ObservableProperty] private FuelLevel _returnFuel = FuelLevel.Full;
     public IReadOnlyList<FuelLevel> FuelLevels => InspectionHelpers.FuelLevels;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _fuelCharge;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _cleaningCharge;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _damageCharge;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _tollCharge;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ExtraTotal))] private decimal _otherCharge;
+    /// <summary>Ek ücret kalemleri; not, belgelerde kalemin yanında yazar.</summary>
+    public IReadOnlyList<ChargeLine> ChargeLines { get; } = new[]
+    {
+        new ChargeLine(ChargeType.Fuel, "Not, ör. 1/4 depo"),
+        new ChargeLine(ChargeType.Cleaning, "Not, ör. iç yıkama"),
+        new ChargeLine(ChargeType.Damage, "Not, ör. kapı boyası"),
+        new ChargeLine(ChargeType.Toll, "Not, ör. 3 geçiş"),
+        new ChargeLine(ChargeType.Other, "Not"),
+    };
     [ObservableProperty] private string? _returnNotes;
     [ObservableProperty] private bool _kabisReported;
 
-    public decimal ExtraTotal => FuelCharge + CleaningCharge + DamageCharge + TollCharge + OtherCharge;
+    public decimal ExtraTotal => ChargeLines.Sum(c => c.Amount);
+
+    partial void OnReturnFuelChanged(FuelLevel value) => SuggestFuelNote();
+
+    /// <summary>Eksik yakıtı not olarak yazar. Kullanıcının yazdığı nota dokunmaz.</summary>
+    private void SuggestFuelNote()
+    {
+        var line = ChargeLines[0];
+        if (!string.IsNullOrEmpty(line.Note) && line.Note != _suggestedFuelNote) return;
+        var missing = (int)(Detail?.PickupFuel ?? ReturnFuel) - (int)ReturnFuel;
+        line.Note = _suggestedFuelNote = missing <= 0 ? null : missing == (int)FuelLevel.Full ? "1 depo" : $"{((FuelLevel)missing).GetDisplayName()} depo";
+    }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -250,14 +268,8 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable, IRecip
         OnPropertyChanged(nameof(RemainingText));
     }
 
-    private List<ChargeDto> Charges => new[]
-    {
-        new ChargeDto(ChargeType.Fuel, FuelCharge, null),
-        new ChargeDto(ChargeType.Cleaning, CleaningCharge, null),
-        new ChargeDto(ChargeType.Damage, DamageCharge, null),
-        new ChargeDto(ChargeType.Toll, TollCharge, null),
-        new ChargeDto(ChargeType.Other, OtherCharge, null),
-    }.Where(c => c.Amount != 0).ToList();
+    private List<ChargeDto> Charges => ChargeLines.Where(c => c.Amount != 0)
+        .Select(c => new ChargeDto(c.Type, c.Amount, string.IsNullOrWhiteSpace(c.Note) ? null : c.Note.Trim())).ToList();
 
     private async Task GoToSettlementAsync()
     {
@@ -280,7 +292,7 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable, IRecip
         Lines.Clear();
         Lines.Add(new SettlementLine($"{quote.Days} gün kira", Converters.MoneyConverter.Format(quote.RentAmount)));
         if (quote.Discount > 0) Lines.Add(new SettlementLine("İndirim", "− " + Converters.MoneyConverter.Format(quote.Discount)));
-        foreach (var c in Charges) Lines.Add(new SettlementLine(c.Type.GetDisplayName(), Converters.MoneyConverter.Format(c.Amount)));
+        foreach (var c in Charges) Lines.Add(new SettlementLine(c.Type.GetDisplayName(), Converters.MoneyConverter.Format(c.Amount), c.Description));
         if (quote.PaidAmount > 0) Lines.Add(new SettlementLine("Ödenen", "− " + Converters.MoneyConverter.Format(quote.PaidAmount)));
 
         var options = new List<SettlementOption>
@@ -334,7 +346,18 @@ public partial class ReturnViewModel : BaseViewModel, IQueryAttributable, IRecip
 }
 
 /// <summary>İade hesabının bir satırı.</summary>
-public record SettlementLine(string Title, string Amount);
+public record SettlementLine(string Title, string Amount, string? Note = null);
+
+/// <summary>İadede girilen ek ücret kalemi.</summary>
+public partial class ChargeLine(ChargeType type, string placeholder) : ObservableObject
+{
+    public ChargeType Type { get; } = type;
+    public string Title { get; } = type.GetDisplayName();
+    public string Placeholder { get; } = placeholder;
+    public string NoteLabel => $"{Title} notu";
+    [ObservableProperty] private decimal _amount;
+    [ObservableProperty] private string? _note;
+}
 
 /// <summary>Kalan tutarı kapatma yolu.</summary>
 public record SettlementOption(string Title, PaymentMethod Method);
